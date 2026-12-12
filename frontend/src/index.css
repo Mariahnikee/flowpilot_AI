@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Named by role, not by colour, so screens stay consistent as pages are added. */
+@theme {
+  --color-canvas: #f5f7f7;
+  --color-surface: #ffffff;
+  --color-line: #d8dfdf;
+  --color-ink: #16201f;
+  --color-muted: #566362;
+  --color-accent: #0f5c63;
+  --color-accent-strong: #0a444a;
+  --color-success: #23693f;
+  --color-danger: #a3291f;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
