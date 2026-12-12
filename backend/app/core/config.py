@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # SecretStr keeps the password out of logs and tracebacks.
     database_url: SecretStr
+    # Only used by app.db.seed, which refuses to run in production.
+    seed_user_password: SecretStr | None = None
 
     @field_validator("database_url")
     @classmethod

@@ -9,7 +9,9 @@ export default defineConfig({
     port: 5180,
     strictPort: true,
     // The browser only ever talks to one origin, so cookies work and CORS stays off.
-    proxy: { "/api": "http://127.0.0.1:8010" },
+    // changeOrigin must stay false (the string shorthand turns it on): the API compares the
+    // Host and Origin headers to reject requests from other sites.
+    proxy: { "/api": { target: "http://127.0.0.1:8010", changeOrigin: false } },
   },
   test: {
     environment: "jsdom",

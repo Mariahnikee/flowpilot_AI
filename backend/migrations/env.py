@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
-from app.db.base import Base
+from app.models import Base
 
 # Tests pass their own URL through the Alembic config; everything else uses settings.
 url = context.config.attributes.get("database_url") or (

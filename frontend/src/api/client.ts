@@ -1,5 +1,10 @@
 interface ErrorEnvelope {
-  error: { code: string; message: string; request_id?: string | null };
+  error: {
+    code: string;
+    message: string;
+    request_id?: string | null;
+    details?: { field: string; message: string }[];
+  };
 }
 
 /** Any failed API call. `status` is 0 when the server could not be reached. */
@@ -11,6 +16,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly requestId?: string,
+    /** Messages by field name, for showing next to form inputs. */
+    readonly fieldErrors: Readonly<Record<string, string>> = {},
   ) {
     super(message);
   }
@@ -50,8 +57,19 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const body = parseJson(text);
   if (response.ok && body !== undefined) return body as T;
   if (isErrorEnvelope(body)) {
-    const { code, message, request_id } = body.error;
-    throw new ApiError(response.status, code, message, request_id ?? undefined);
+    const { code, message, request_id, details = [] } = body.error;
+    const fieldErrors = Object.fromEntries(
+      details.map((detail) => [detail.field.replace(/^body\./, ""), detail.message]),
+    );
+    throw new ApiError(response.status, code, message, request_id ?? undefined, fieldErrors);
   }
   throw new ApiError(response.status, "unexpected_response", "The server is not responding properly.");
+}
+
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return apiFetch<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 }
