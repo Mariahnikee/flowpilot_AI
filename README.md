@@ -3,8 +3,8 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 5 of 12.** Accounts, workspaces, roles, the database tables and an enquiry
-API work. The agents, approvals and dashboard are not built yet.
+**Status: stage 6 of 12.** Accounts, workspaces, roles, an enquiry API and the tools agents
+will use all work. The agents themselves, approvals and the dashboard are not built yet.
 
 ## Run it locally
 
@@ -70,6 +70,36 @@ refuse any database whose name does not end in `_test`.
 - Five failed sign-ins for one email from one address block it for 15 minutes.
 - Audit events cannot be changed or deleted; a database trigger enforces it.
 
+## What agents can do
+
+Agents never touch the database directly. They call the tools below, and each agent is
+given only its own (see `backend/app/tools/registry.py`).
+
+| Tool | Agent | Effect |
+|---|---|---|
+| `check_duplicate_leads`, `get_lead` | Lead management | Reads |
+| `create_lead` | Lead management | Saves a lead, or links the existing one |
+| `update_lead` | Lead management | Fills gaps and adds notes; never overwrites |
+| `update_lead_status` | Lead management | Moves forward to contacted or qualified; anything else becomes a proposal |
+| `propose_reply` | Response | Proposal only |
+| `propose_follow_up_email`, `propose_follow_up_task` | Follow-up | Proposal only |
+| `get_follow_up_status` | Follow-up | Reads |
+| `get_workflow_history` | Response, Follow-up | Reads |
+
+- **Nothing is sent.** No tool sends email or creates a task. Proposals wait for a person.
+- **No IDs or addresses from the model.** The enquiry being processed decides which lead
+  and recipient are used, so text inside a customer's message cannot redirect an email or
+  open another customer's record.
+- **Every call is logged** with its arguments, outcome and duration. A change and its audit
+  record are saved together or not at all.
+- **Refusals and crashes differ.** Invalid arguments go back to the agent to correct. An
+  unexpected error stops the run, so an agent cannot continue as if the step had worked.
+- **Retries are safe.** Unique indexes allow one lead per email in a workspace, and one
+  pending proposal of each kind per enquiry.
+
+Known limit: `020 7946 0101` and `+44 20 7946 0101` are not recognised as the same phone
+number, because that needs to know the country. Email matching is not affected.
+
 ## Layout
 
 ```text
@@ -79,6 +109,7 @@ backend/app/db/     Database engine, sessions, model base and demo data
 backend/app/models/ Database tables
 backend/app/schemas/ Request and response shapes
 backend/app/services/ Business rules; the only code that changes data
+backend/app/tools/  What agents may do, built on the services
 backend/migrations/ Alembic migrations
 frontend/src/       React app
 scripts/dev-db.sh   Local PostgreSQL

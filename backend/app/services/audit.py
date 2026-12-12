@@ -29,3 +29,26 @@ def record_user_action(
             data=data or {},
         )
     )
+
+
+def record_agent_action(
+    db: Session,
+    *,
+    workspace_id: UUID,
+    agent_name: str,
+    action: str,
+    entity_type: str,
+    entity_id: UUID,
+    data: dict[str, Any] | None = None,
+) -> None:
+    db.add(
+        AuditEvent(
+            workspace_id=workspace_id,
+            actor_type=ActorType.AGENT,
+            actor_name=agent_name,
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            data=data or {},
+        )
+    )

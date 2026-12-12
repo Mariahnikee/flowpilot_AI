@@ -2,7 +2,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,6 +20,7 @@ from app.models.common import (
 
 class ProposalKind(StrEnum):
     SEND_REPLY = "send_reply"
+    SEND_FOLLOW_UP = "send_follow_up"
     CREATE_FOLLOW_UP_TASK = "create_follow_up_task"
     UPDATE_LEAD_STATUS = "update_lead_status"
 
@@ -63,6 +64,14 @@ class Proposal(WorkspaceOwned, Base):
             name="decision_recorded",
         ),
         Index("ix_proposals_workspace_id_status", "workspace_id", "status"),
+        # A reviewer never sees two competing drafts of the same thing for one enquiry.
+        Index(
+            "uq_proposals_pending_enquiry_kind",
+            "enquiry_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
     )
 
     id: Mapped[UuidPk]

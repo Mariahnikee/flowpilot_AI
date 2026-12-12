@@ -37,7 +37,7 @@ Offer a free 30-minute design call for new projects.
 Never quote a price or promise a date. Say that a colleague will confirm both."""
 
 LEADS = [
-    ("Helen Marsh", "helen.marsh@example.com", "+44 20 7946 0101", None, LeadStatus.CONTACTED),
+    ("Helen Marsh", "helen.marsh@example.com", "+442079460101", None, LeadStatus.CONTACTED),
     ("Tom Okafor", "tom@okafor-dental.example.com", None, "Okafor Dental", LeadStatus.QUALIFIED),
 ]
 
