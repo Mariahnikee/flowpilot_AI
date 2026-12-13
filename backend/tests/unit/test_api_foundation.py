@@ -80,6 +80,7 @@ def test_unsafe_request_id_is_replaced(client: TestClient, supplied: str) -> Non
 
 def test_docs_are_not_published_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("EMAIL_BACKEND", "file")
     get_settings.cache_clear()
     try:
         production = TestClient(create_app())

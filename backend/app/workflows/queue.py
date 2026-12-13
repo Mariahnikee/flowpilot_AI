@@ -7,25 +7,25 @@ longer change the run.
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db.clock import database_now
 from app.models import (
     AgentRun,
     Enquiry,
     EnquiryStatus,
-    Proposal,
-    ProposalStatus,
     RunKind,
     RunStatus,
     StepStatus,
     ToolCall,
     WorkflowRun,
 )
+from app.services.approvals import has_unsettled_proposals
 from app.services.follow_ups import list_overdue
 from app.workflows.failures import Failure
 
@@ -56,7 +56,7 @@ def enqueue(
         .select_from(WorkflowRun)
         .where(
             WorkflowRun.workspace_id == enquiry.workspace_id,
-            WorkflowRun.created_at > _now(db) - timedelta(days=1),
+            WorkflowRun.created_at > database_now(db) - timedelta(days=1),
         )
     )
     if (recent or 0) >= daily_limit:
@@ -73,7 +73,7 @@ def enqueue(
 
 def claim_next(db: Session) -> Claim | None:
     while True:
-        now = _now(db)
+        now = database_now(db)
         run = db.scalar(
             select(WorkflowRun)
             .where(
@@ -113,19 +113,12 @@ def mark_succeeded(db: Session, claim: Claim) -> bool:
     if run is None:
         return False
     run.status = RunStatus.SUCCEEDED
-    run.finished_at = _now(db)
+    run.finished_at = database_now(db)
     run.locked_until = None
     run.error_code = run.error_message = None
 
     enquiry = db.get_one(Enquiry, run.enquiry_id, with_for_update=True)
-    has_pending = db.scalar(
-        select(
-            exists().where(
-                Proposal.enquiry_id == enquiry.id, Proposal.status == ProposalStatus.PENDING
-            )
-        )
-    )
-    if has_pending:
+    if db.scalar(select(has_unsettled_proposals(enquiry.id))):
         enquiry.status = EnquiryStatus.AWAITING_APPROVAL
     elif run.kind is RunKind.ENQUIRY:
         enquiry.status = EnquiryStatus.COMPLETED
@@ -141,7 +134,7 @@ def mark_failed(db: Session, claim: Claim, failure: Failure) -> bool:
     _close_open_steps(db, run.id)
     if failure.retryable and run.attempts < MAX_ATTEMPTS:
         run.status = RunStatus.QUEUED
-        run.available_at = _now(db) + FIRST_RETRY_DELAY * 3 ** (run.attempts - 1)
+        run.available_at = database_now(db) + FIRST_RETRY_DELAY * 3 ** (run.attempts - 1)
         run.locked_until = None
         run.error_code, run.error_message = failure.code, failure.message
     else:
@@ -173,13 +166,6 @@ def enqueue_follow_ups(db: Session, *, daily_limit: int) -> int:
     return sum(run is not None for run in queued)
 
 
-def _now(db: Session) -> datetime:
-    """The database's clock. Workers on other machines may disagree about the time, and a
-    worker running slow would not see new work, or would take over a run too early."""
-    now: datetime = db.execute(select(func.clock_timestamp())).scalar_one()
-    return now
-
-
 def _claimed_run(db: Session, claim: Claim) -> WorkflowRun | None:
     run = db.scalar(
         select(WorkflowRun)
@@ -198,7 +184,7 @@ def _claimed_run(db: Session, claim: Claim) -> WorkflowRun | None:
 
 def _fail(db: Session, run: WorkflowRun, failure: Failure) -> None:
     run.status = RunStatus.FAILED
-    run.finished_at = _now(db)
+    run.finished_at = database_now(db)
     run.locked_until = None
     run.error_code, run.error_message = failure.code, failure.message
     if run.kind is RunKind.ENQUIRY:

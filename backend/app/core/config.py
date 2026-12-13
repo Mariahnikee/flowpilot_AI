@@ -1,8 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-5.6-luna"
     # Caps AI spending if an account is misused: workflow runs per workspace in 24 hours.
     workflow_daily_limit: int = 200
+    # "file" saves approved emails to a folder and sends nothing. "smtp" really sends them.
+    email_backend: Literal["file", "smtp"] = "file"
+    email_folder: Path = REPO_ROOT / "backend" / "var" / "mail"
+    email_from: str = "flowpilot@localhost.example"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "tls", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
     # Only used by app.db.seed, which refuses to run in production.
     seed_user_password: SecretStr | None = None
 
@@ -31,6 +40,17 @@ class Settings(BaseSettings):
         if not value.get_secret_value().startswith("postgresql+psycopg://"):
             raise ValueError("DATABASE_URL must start with postgresql+psycopg://")
         return value
+
+    @model_validator(mode="after")
+    def check_email(self) -> Self:
+        if self.app_env == "production" and "email_backend" not in self.model_fields_set:
+            raise ValueError("Set EMAIL_BACKEND: otherwise approved emails would not be sent")
+        if self.email_backend == "smtp":
+            if not self.smtp_host or "email_from" not in self.model_fields_set:
+                raise ValueError("EMAIL_BACKEND=smtp needs SMTP_HOST and EMAIL_FROM")
+            if self.smtp_security == "none" and self.smtp_username:
+                raise ValueError("SMTP_SECURITY=none would send the password unencrypted")
+        return self
 
 
 @lru_cache

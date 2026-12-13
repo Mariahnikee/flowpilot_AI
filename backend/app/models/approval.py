@@ -105,7 +105,7 @@ class OutboxMessage(WorkspaceOwned, Base):
     __tablename__ = "outbox_messages"
     __table_args__ = (
         same_workspace_fk("proposal_id", "proposals"),
-        Index("ix_outbox_messages_status", "status"),
+        Index("ix_outbox_messages_status_available_at", "status", "available_at"),
     )
 
     id: Mapped[UuidPk]
@@ -119,7 +119,12 @@ class OutboxMessage(WorkspaceOwned, Base):
     attempts: Mapped[int] = mapped_column(default=0)
     error_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[CreatedAt]
+    # Not tried before this time. Moved forward after a failed attempt.
+    available_at: Mapped[CreatedAt]
+    locked_until: Mapped[Timestamp | None]
     sent_at: Mapped[Timestamp | None]
+    # The sender that accepted it: "smtp", or "file" for local development.
+    delivered_via: Mapped[str | None] = mapped_column(String(40))
 
 
 class AuditEvent(WorkspaceOwned, Base):

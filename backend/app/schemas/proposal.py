@@ -24,7 +24,14 @@ def _no_placeholders(text: str) -> str:
     return text
 
 
-MessageSubject = Annotated[Subject, AfterValidator(_no_placeholders)]
+def _single_line(text: str) -> str:
+    """A line break in a subject could smuggle extra headers into an email."""
+    if len(text.splitlines()) > 1:
+        raise ValueError("must be a single line")
+    return text
+
+
+MessageSubject = Annotated[Subject, AfterValidator(_single_line), AfterValidator(_no_placeholders)]
 MessageBody = Annotated[str, text_field(5000), AfterValidator(_no_placeholders)]
 
 

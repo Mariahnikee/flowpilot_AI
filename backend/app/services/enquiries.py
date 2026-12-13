@@ -49,10 +49,13 @@ def create_enquiry(
 
 
 def start_processing(db: Session, auth: AuthContext, enquiry_id: UUID) -> WorkflowRun:
-    """Processes an enquiry that was never processed, or tries a failed one again."""
+    """Processes an enquiry that is new, failed, or finished.
+
+    A finished one can be run again, for example to get a new draft after rejecting one.
+    """
     enquiry = get_enquiry(db, auth, enquiry_id)
-    if enquiry.status not in (EnquiryStatus.RECEIVED, EnquiryStatus.FAILED):
-        raise AppError(409, "already_processed", "This enquiry has already been processed.")
+    if enquiry.status in (EnquiryStatus.PROCESSING, EnquiryStatus.AWAITING_APPROVAL):
+        raise AppError(409, "in_progress", "This enquiry is still being dealt with.")
     run = queue.enqueue(db, enquiry, daily_limit=get_settings().workflow_daily_limit)
     if run is None:
         raise AppError(

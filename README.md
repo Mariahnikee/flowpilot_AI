@@ -3,9 +3,9 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 7 of 12.** Accounts, the enquiry API, the agents, their tools and the
-background worker are built. The agents are tested with scripted AI replies; they have **not
-yet been run against OpenAI**. Approving proposals and the dashboard are not built yet.
+**Status: stage 8 of 12.** The backend is built: accounts, enquiries, agents, approvals
+and email delivery. The agents are tested with scripted AI replies; they have **not yet been
+run against OpenAI**. The approval centre and dashboard pages are not built yet.
 
 ## Run it locally
 
@@ -38,8 +38,9 @@ Node 22.12 or newer, and PostgreSQL 18 (on Windows, inside WSL).
 
    The demo accounts and their password are in `.env.example`.
 
-4. To process enquiries with the agents, put an OpenAI key in `.env` and start the worker in
-   another terminal. This makes paid API calls. Without it, enquiries simply wait.
+4. Start the worker in another terminal. It sends approved emails and runs the agents.
+   The agents need an OpenAI key in `.env` and make paid API calls. Without a key the worker
+   still delivers emails, and enquiries simply wait.
 
    ```sh
    cd backend
@@ -113,6 +114,45 @@ has to collect every result and react to failures, so it keeps control throughou
 An enquiry that has been processed but is still unanswered after 4 hours (high priority),
 24 hours (medium) or 72 hours (low) gets one automatic follow-up run.
 
+## Approvals
+
+| Action | Member | Admin or owner |
+|---|---|---|
+| Read proposals and the audit trail | Yes | Yes |
+| Edit a draft | Yes | Yes |
+| Approve, reject, or settle a delivery problem | No | Yes |
+
+- **You approve what you read.** Every edit raises the version, and approving an older
+  version is refused. The agent's original text is kept next to the edited one.
+- **A decision is final and happens once.** The decision, its effect and its audit record are
+  saved together while the proposal is locked. If two people decide at once, the second is
+  told who got there first.
+- **The recipient cannot be changed**, by an agent or a reviewer.
+- A suggested lead change is refused if the lead has changed since it was proposed.
+
+## Email delivery
+
+Approving an email puts it in an outbox table. The worker sends it from there.
+
+| `EMAIL_BACKEND` | What happens |
+|---|---|
+| `file` (default) | Saved as an `.eml` file in `backend/var/mail`. **Nothing is sent.** |
+| `smtp` | Sent through your provider. See `.env.example` for the settings. |
+
+Production refuses to start until `EMAIL_BACKEND` is set. To use a provider's own API, add
+another sender in `backend/app/delivery/email.py`.
+
+Email has no reliable way to send exactly once, so FlowPilot never sends again unless it
+knows the first attempt failed:
+
+- **Definitely not sent** (server busy or unreachable): tried up to five times, waiting longer
+  each time. A final refusal, such as an unknown address, is not retried.
+- **Uncertain** (the connection or worker died during sending): never repeated
+  automatically. A person checks, then resends, confirms or closes it.
+
+Known limits: "sent" means the mail server accepted the message. Later bounces are not
+tracked, and customers' replies go to `EMAIL_FROM`, not into FlowPilot.
+
 **Privacy:** enquiries and business information are sent to OpenAI to be processed. SDK
 tracing is off, and requests ask OpenAI not to store responses.
 
@@ -132,7 +172,7 @@ given only its own (see `backend/app/tools/registry.py`).
 | `get_follow_up_status` | Follow-up | Reads |
 | `get_workflow_history` | Response, Follow-up | Reads |
 
-- **Nothing is sent.** No tool sends email or creates a task. Proposals wait for a person.
+- **Agents send nothing.** No tool sends email or creates a task. Proposals wait for a person.
 - **No IDs or addresses from the model.** The enquiry being processed decides which lead
   and recipient are used, so text inside a customer's message cannot redirect an email or
   open another customer's record.
@@ -153,6 +193,7 @@ backend/app/agents/ Agent definitions, prompts, outputs and guardrails
 backend/app/api/    HTTP routes
 backend/app/core/   Configuration, logging, errors, request IDs
 backend/app/db/     Database engine, sessions, model base and demo data
+backend/app/delivery/ Outbox and email senders
 backend/app/models/ Database tables
 backend/app/schemas/ Request and response shapes
 backend/app/services/ Business rules; the only code that changes data

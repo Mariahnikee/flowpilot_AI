@@ -16,3 +16,6 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# Emails saved by EMAIL_BACKEND=file
+backend/var/

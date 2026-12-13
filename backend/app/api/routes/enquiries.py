@@ -36,5 +36,5 @@ def get_enquiry(enquiry_id: UUID, auth: AuthDep, db: SessionDep) -> EnquiryOut:
 
 @router.post("/{enquiry_id}/process", status_code=202)
 def process_enquiry(enquiry_id: UUID, auth: AuthDep, db: SessionDep) -> WorkflowRunOut:
-    """Queues an unprocessed or failed enquiry. The worker picks it up."""
+    """Queues a new, failed or finished enquiry. The worker picks it up."""
     return WorkflowRunOut.model_validate(enquiries.start_processing(db, auth, enquiry_id))
