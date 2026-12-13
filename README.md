@@ -3,8 +3,9 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 6 of 12.** Accounts, workspaces, roles, an enquiry API and the tools agents
-will use all work. The agents themselves, approvals and the dashboard are not built yet.
+**Status: stage 7 of 12.** Accounts, the enquiry API, the agents, their tools and the
+background worker are built. The agents are tested with scripted AI replies; they have **not
+yet been run against OpenAI**. Approving proposals and the dashboard are not built yet.
 
 ## Run it locally
 
@@ -37,7 +38,15 @@ Node 22.12 or newer, and PostgreSQL 18 (on Windows, inside WSL).
 
    The demo accounts and their password are in `.env.example`.
 
-4. In another terminal, start the web app at http://127.0.0.1:5180.
+4. To process enquiries with the agents, put an OpenAI key in `.env` and start the worker in
+   another terminal. This makes paid API calls. Without it, enquiries simply wait.
+
+   ```sh
+   cd backend
+   uv run python -m app.worker
+   ```
+
+5. In another terminal, start the web app at http://127.0.0.1:5180.
 
    ```sh
    cd frontend
@@ -69,6 +78,43 @@ refuse any database whose name does not end in `_test`.
 - Owners and admins can change workspace settings. Members cannot.
 - Five failed sign-ins for one email from one address block it for 15 minutes.
 - Audit events cannot be changed or deleted; a database trigger enforces it.
+
+## How an enquiry is processed
+
+1. Saving an enquiry also queues a workflow run in PostgreSQL.
+2. The worker claims the run and starts the **Orchestrator**. Its only tools are the four
+   specialists: **Classification**, **Lead management**, **Response** and **Follow-up**.
+3. The Orchestrator chooses the steps, within rules written in code
+   (`backend/app/workflows/policy.py`). It cannot skip classification, reply to spam or
+   finish while a required step is missing. If it stops early, it is sent back once.
+4. Anything that needs a decision becomes a proposal, and the enquiry waits for approval.
+
+**Why agents as tools instead of handoffs?** A handoff gives control away. The Orchestrator
+has to collect every result and react to failures, so it keeps control throughout.
+
+**Checks on what the agents produce**
+
+- Contact details must appear in the enquiry, or the answer is rejected as invented.
+- An agent that says it saved a lead or proposed a reply must actually have done so.
+- A draft cannot contain a price that neither the business nor the customer mentioned, or a
+  link or address that is not in the business information.
+- Customer text is passed as quoted data to the specialists, and the Orchestrator never
+  sees it.
+
+**When something fails**
+
+- A specialist gets two tries. A run gets three attempts with growing delays, and keeps the
+  steps that already succeeded.
+- Problems that retrying cannot fix, such as a rejected key or no credit, fail at once.
+- If a worker dies, its run is taken over after six minutes.
+- Agent runs record their time and tokens, including failed ones where the SDK reports it.
+- `WORKFLOW_DAILY_LIMIT` caps runs per workspace.
+
+An enquiry that has been processed but is still unanswered after 4 hours (high priority),
+24 hours (medium) or 72 hours (low) gets one automatic follow-up run.
+
+**Privacy:** enquiries and business information are sent to OpenAI to be processed. SDK
+tracing is off, and requests ask OpenAI not to store responses.
 
 ## What agents can do
 
@@ -103,6 +149,7 @@ number, because that needs to know the country. Email matching is not affected.
 ## Layout
 
 ```text
+backend/app/agents/ Agent definitions, prompts, outputs and guardrails
 backend/app/api/    HTTP routes
 backend/app/core/   Configuration, logging, errors, request IDs
 backend/app/db/     Database engine, sessions, model base and demo data
@@ -110,6 +157,8 @@ backend/app/models/ Database tables
 backend/app/schemas/ Request and response shapes
 backend/app/services/ Business rules; the only code that changes data
 backend/app/tools/  What agents may do, built on the services
+backend/app/workflows/ Orchestration, step rules, job queue and retries
+backend/app/worker.py Background process that runs the agents
 backend/migrations/ Alembic migrations
 frontend/src/       React app
 scripts/dev-db.sh   Local PostgreSQL

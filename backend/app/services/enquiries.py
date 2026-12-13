@@ -3,10 +3,12 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import AppError
-from app.models import Enquiry, EnquiryChannel, EnquiryStatus
+from app.models import Enquiry, EnquiryChannel, EnquiryStatus, WorkflowRun
 from app.services.audit import record_user_action
 from app.services.auth import AuthContext
+from app.workflows import queue
 
 
 def create_enquiry(
@@ -40,8 +42,33 @@ def create_enquiry(
         entity_type="enquiry",
         entity_id=enquiry.id,
     )
+    # Over the daily limit the enquiry is still saved, and can be processed later.
+    queue.enqueue(db, enquiry, daily_limit=get_settings().workflow_daily_limit)
     db.commit()
     return enquiry
+
+
+def start_processing(db: Session, auth: AuthContext, enquiry_id: UUID) -> WorkflowRun:
+    """Processes an enquiry that was never processed, or tries a failed one again."""
+    enquiry = get_enquiry(db, auth, enquiry_id)
+    if enquiry.status not in (EnquiryStatus.RECEIVED, EnquiryStatus.FAILED):
+        raise AppError(409, "already_processed", "This enquiry has already been processed.")
+    run = queue.enqueue(db, enquiry, daily_limit=get_settings().workflow_daily_limit)
+    if run is None:
+        raise AppError(
+            409, "cannot_start", "This enquiry is already queued, or today's limit was reached."
+        )
+    enquiry.status = EnquiryStatus.RECEIVED
+    record_user_action(
+        db,
+        workspace_id=auth.workspace.id,
+        user=auth.user,
+        action="enquiry.processing_requested",
+        entity_type="enquiry",
+        entity_id=enquiry.id,
+    )
+    db.commit()
+    return run
 
 
 def list_enquiries(

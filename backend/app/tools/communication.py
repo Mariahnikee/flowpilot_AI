@@ -3,10 +3,10 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from app.models import ProposalKind
+from app.models import ProposalKind, Workspace
 from app.schemas.common import Subject, text_field
 from app.schemas.proposal import EmailPayload, FollowUpTaskPayload, MessageBody, MessageSubject
-from app.services import follow_ups, history, proposals
+from app.services import drafts, follow_ups, history, proposals
 from app.tools.runner import AgentTool, NoArgs, ToolArgs, ToolRefusal
 from app.tools.scope import ToolScope
 
@@ -19,12 +19,36 @@ class EmailArgs(ToolArgs):
     rationale: Rationale = Field(description="For the reviewer: why this message is right.")
 
 
+def _check_draft(scope: ToolScope, text: str) -> None:
+    enquiry = scope.enquiry
+    business = scope.db.get_one(Workspace, scope.workspace_id).business_instructions
+    amounts = drafts.unsupported_amounts(
+        text, sources=f"{business}\n{enquiry.subject}\n{enquiry.body}"
+    )
+    if amounts:
+        raise ToolRefusal(
+            "unsupported_price",
+            f"These amounts are not in the business information: {', '.join(amounts)}. "
+            "Say that a colleague will confirm the price.",
+            blocked=True,
+        )
+    links = drafts.unapproved_links(text, sources=f"{business}\n{enquiry.customer_email}")
+    if links:
+        raise ToolRefusal(
+            "unapproved_link",
+            f"Remove these: {', '.join(links)}. Only links and addresses in the business "
+            "information may be used.",
+            blocked=True,
+        )
+
+
 def _propose_email(scope: ToolScope, args: EmailArgs, kind: ProposalKind) -> dict[str, Any]:
     # The recipient is never an argument, so a message cannot be redirected.
     if not scope.enquiry.customer_email:
         raise ToolRefusal(
             "no_email_address", "This customer gave no email address. Suggest a task instead."
         )
+    _check_draft(scope, f"{args.subject}\n{args.body}")
     _, created = proposals.propose(
         scope.db,
         scope.enquiry,

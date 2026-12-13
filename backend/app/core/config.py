@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # SecretStr keeps the password out of logs and tracebacks.
     database_url: SecretStr
+    # Only the worker needs the key. The API runs without it and never returns it.
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-5.6-luna"
+    # Caps AI spending if an account is misused: workflow runs per workspace in 24 hours.
+    workflow_daily_limit: int = 200
     # Only used by app.db.seed, which refuses to run in production.
     seed_user_password: SecretStr | None = None
 

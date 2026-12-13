@@ -76,7 +76,9 @@ class AgentTool[Args: ToolArgs]:
         otherwise carry on as if the step had worked. The worker then retries the run.
         """
         started = time.perf_counter()
-        call_id = self._log_start(context, agent_name, raw_args)
+        call_id = log_tool_start(
+            context, agent_name=agent_name, tool_name=self.name, raw_args=raw_args
+        )
         try:
             with context.sessions() as db:
                 result = self.handler(
@@ -89,12 +91,12 @@ class AgentTool[Args: ToolArgs]:
         except ToolRefusal as refusal:
             status = StepStatus.BLOCKED if refusal.blocked else StepStatus.FAILED
             error = f"{refusal.code}: {refusal.message}"
-            self._log_failure(context, call_id, started, status, error)
+            log_tool_end(context, call_id, started, status, error=error)
             return {"ok": False, "error": {"code": refusal.code, "message": refusal.message}}
         except Exception as exc:
             logger.exception("tool_crashed", extra={"tool": self.name, "tool_call_id": call_id})
             # The type only: the message can contain SQL parameters with customer data.
-            self._log_failure(context, call_id, started, StepStatus.FAILED, type(exc).__name__)
+            log_tool_end(context, call_id, started, StepStatus.FAILED, error=type(exc).__name__)
             raise
 
     def _parse(self, raw_args: str) -> Args:
@@ -122,28 +124,35 @@ class AgentTool[Args: ToolArgs]:
         ).one()
         return ToolScope(db, enquiry, context.workflow_run_id, agent_name)
 
-    def _log_start(self, context: RunContext, agent_name: str, raw_args: str) -> UUID:
-        # A missing agent run raises here: a tool call that cannot be logged must not run.
-        agent_run_id = context.agent_run_ids[agent_name]
-        with context.sessions() as db:
-            agent_run = db.get_one(AgentRun, agent_run_id)
-            call = ToolCall(
-                workspace_id=agent_run.workspace_id,
-                agent_run_id=agent_run_id,
-                tool_name=self.name,
-                arguments=_loggable(raw_args),
-            )
-            db.add(call)
-            db.commit()
-            return call.id
 
-    @staticmethod
-    def _log_failure(
-        context: RunContext, call_id: UUID, started: float, status: StepStatus, error: str
-    ) -> None:
-        with context.sessions() as db:
-            _log_end(db, call_id, started, status, error=error)
-            db.commit()
+def log_tool_start(context: RunContext, *, agent_name: str, tool_name: str, raw_args: str) -> UUID:
+    # A missing agent run raises here: a tool call that cannot be logged must not run.
+    agent_run_id = context.agent_run_ids[agent_name]
+    with context.sessions() as db:
+        agent_run = db.get_one(AgentRun, agent_run_id)
+        call = ToolCall(
+            workspace_id=agent_run.workspace_id,
+            agent_run_id=agent_run_id,
+            tool_name=tool_name,
+            arguments=_loggable(raw_args),
+        )
+        db.add(call)
+        db.commit()
+        return call.id
+
+
+def log_tool_end(
+    context: RunContext,
+    call_id: UUID,
+    started: float,
+    status: StepStatus,
+    *,
+    result: dict[str, Any] | None = None,
+    error: str | None = None,
+) -> None:
+    with context.sessions() as db:
+        _log_end(db, call_id, started, status, result=result, error=error)
+        db.commit()
 
 
 def _log_end(

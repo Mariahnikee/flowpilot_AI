@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 from app.api.deps import AuthDep
 from app.db.session import SessionDep
 from app.models import EnquiryStatus
-from app.schemas.enquiry import EnquiryCreate, EnquiryOut, EnquiryPage
+from app.schemas.enquiry import EnquiryCreate, EnquiryOut, EnquiryPage, WorkflowRunOut
 from app.services import enquiries
 
 router = APIRouter(prefix="/enquiries", tags=["enquiries"])
@@ -32,3 +32,9 @@ def list_enquiries(
 @router.get("/{enquiry_id}")
 def get_enquiry(enquiry_id: UUID, auth: AuthDep, db: SessionDep) -> EnquiryOut:
     return EnquiryOut.model_validate(enquiries.get_enquiry(db, auth, enquiry_id))
+
+
+@router.post("/{enquiry_id}/process", status_code=202)
+def process_enquiry(enquiry_id: UUID, auth: AuthDep, db: SessionDep) -> WorkflowRunOut:
+    """Queues an unprocessed or failed enquiry. The worker picks it up."""
+    return WorkflowRunOut.model_validate(enquiries.start_processing(db, auth, enquiry_id))

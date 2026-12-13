@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -40,9 +41,16 @@ def _answered() -> ColumnElement[bool]:
 
 
 def list_overdue(
-    db: Session, workspace_id: UUID, *, now: datetime | None = None, limit: int = 100
+    db: Session,
+    workspace_id: UUID | None,
+    *,
+    only: Sequence[ColumnElement[bool]] = (),
+    now: datetime | None = None,
+    limit: int = 100,
 ) -> list[Enquiry]:
     """Open enquiries past their response target with nothing sent, longest wait first.
+
+    A workspace of None means all of them. Only the worker's scan should ask for that.
 
     Decided in SQL, not by a model: whether something is late is a fact, not a judgement.
     """
@@ -57,7 +65,8 @@ def list_overdue(
         db.scalars(
             select(Enquiry)
             .where(
-                Enquiry.workspace_id == workspace_id,
+                *([Enquiry.workspace_id == workspace_id] if workspace_id else []),
+                *only,
                 Enquiry.status != EnquiryStatus.COMPLETED,
                 Enquiry.category.is_distinct_from(EnquiryCategory.SPAM),
                 Enquiry.created_at + target < (now or datetime.now(UTC)),

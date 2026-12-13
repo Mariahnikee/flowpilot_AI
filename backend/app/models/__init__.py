@@ -22,7 +22,7 @@ from app.models.crm import (
     TaskStatus,
 )
 from app.models.identity import AuthSession, LoginFailure, Membership, Role, User, Workspace
-from app.models.workflow import AgentRun, RunStatus, StepStatus, ToolCall, WorkflowRun
+from app.models.workflow import AgentRun, RunKind, RunStatus, StepStatus, ToolCall, WorkflowRun
 
 __all__ = [
     "ActorType",
@@ -46,6 +46,7 @@ __all__ = [
     "ProposalKind",
     "ProposalStatus",
     "Role",
+    "RunKind",
     "RunStatus",
     "StepStatus",
     "TaskStatus",

@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from agents import Agent, RunConfig, Runner
 from agents.testing import ScriptedModel, assistant_message, function_call
-from sqlalchemy import Connection, Engine, func, select, text
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -102,13 +102,6 @@ def make_case(
         )
         db.commit()
         return Case(context, item.id)
-
-
-@pytest.fixture
-def sessions(connection: Connection) -> sessionmaker[Session]:
-    return sessionmaker(
-        connection, join_transaction_mode="create_savepoint", expire_on_commit=False
-    )
 
 
 @pytest.fixture

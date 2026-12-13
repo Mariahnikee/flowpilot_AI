@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from app.models import EnquiryCategory, EnquiryChannel, EnquiryStatus, Level
+from app.models import EnquiryCategory, EnquiryChannel, EnquiryStatus, Level, RunStatus
 from app.schemas.common import Email, Name, Phone, RequestModel, ResponseModel, Subject, text_field
 
 
@@ -35,3 +35,10 @@ class EnquiryOut(ResponseModel):
 class EnquiryPage(ResponseModel):
     items: list[EnquiryOut]
     total: int
+
+
+class WorkflowRunOut(ResponseModel):
+    id: UUID
+    enquiry_id: UUID
+    status: RunStatus
+    created_at: datetime

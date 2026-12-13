@@ -18,6 +18,11 @@ from app.models.common import (
 )
 
 
+class RunKind(StrEnum):
+    ENQUIRY = "enquiry"  # Process a new enquiry.
+    FOLLOW_UP = "follow_up"  # Look again at an enquiry that is overdue for a reply.
+
+
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
@@ -50,6 +55,7 @@ class WorkflowRun(WorkspaceOwned, Base):
 
     id: Mapped[UuidPk]
     enquiry_id: Mapped[UUID] = mapped_column(index=True)
+    kind: Mapped[RunKind] = mapped_column(enum_type(RunKind, "kind"), default=RunKind.ENQUIRY)
     status: Mapped[RunStatus] = mapped_column(
         enum_type(RunStatus, "status"), default=RunStatus.QUEUED
     )
