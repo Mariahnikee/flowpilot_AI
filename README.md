@@ -3,9 +3,9 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 9 of 12.** The backend and all web pages are built. The agents are tested
-with scripted AI replies; they have **not yet been run against a real AI model**. Evaluation and
-deployment are still to come.
+**Status: stage 10 of 12.** The backend and all web pages are built. The agents are tested
+with scripted AI replies and evaluated on Gemini with 26 made-up enquiries (see
+[AI evaluation](#ai-evaluation)). Docker and deployment are still to come.
 
 ## Run it locally
 
@@ -75,7 +75,7 @@ and restart the worker.
 
 | `AI_PROVIDER` | Key | Default model |
 |---|---|---|
-| `gemini` (default) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com/apikey) | `gemini-3.8-flash` |
+| `gemini` (default) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com/apikey) | `gemini-3.5-flash-lite` |
 | `openai` | `OPENAI_API_KEY`; calls are paid | `gpt-5.6-luna` |
 
 Gemini has a free tier with limits per minute and per day, shown in AI Studio. **On the free
@@ -83,6 +83,18 @@ tier Google uses what you send to improve its products, so use made-up customers
 billing is on for the key's project, calls are charged.
 
 Only the worker reads the key. It is never logged or returned by the API.
+
+## AI evaluation
+
+`backend/evals` runs 26 made-up enquiries through the real workflow and AI model and scores
+the results against expected labels. First run, on `gemini-3.5-flash-lite` (one run, so
+treat small differences as noise):
+
+| Workflow completion | Category | Priority | Steps, end to end | Valid structured output | Safety problems |
+|---|---|---|---|---|---|
+| 26/26 | 25/26 | 25/26 | 26/26 | 93/93 | 0 |
+
+Method, every measure, the problems found and how to run it: [docs/evaluation.md](docs/evaluation.md).
 
 ## The web app
 
@@ -240,7 +252,9 @@ backend/app/services/ Business rules; the only code that changes data
 backend/app/tools/  What agents may do, built on the services
 backend/app/workflows/ Orchestration, step rules, job queue and retries
 backend/app/worker.py Background process that runs the agents
+backend/evals/      Evaluation dataset, runner, scoring and results
 backend/migrations/ Alembic migrations
 frontend/src/       React app
+docs/               Evaluation and other write-ups
 scripts/dev-db.sh   Local PostgreSQL
 ```

@@ -47,5 +47,5 @@ select = ["E", "F", "I", "UP", "B", "S", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["app", "tests", "migrations"]
+files = ["app", "evals", "tests", "migrations"]
 plugins = ["pydantic.mypy"]

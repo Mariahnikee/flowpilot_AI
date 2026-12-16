@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Only the worker needs the key. The API runs without it and never returns it.
     ai_provider: AiProvider = AiProvider.GEMINI
     gemini_api_key: SecretStr = SecretStr("")
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     openai_api_key: SecretStr = SecretStr("")
     openai_model: str = "gpt-5.6-luna"
     # Caps AI spending if an account is misused: workflow runs per workspace in 24 hours.
