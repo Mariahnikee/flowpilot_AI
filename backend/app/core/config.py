@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
@@ -6,6 +8,18 @@ from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class AiProvider(StrEnum):
+    GEMINI = "gemini"
+    OPENAI = "openai"
+
+
+@dataclass(frozen=True)
+class AiConnection:
+    provider: AiProvider
+    key: SecretStr
+    model: str
 
 
 class Settings(BaseSettings):
@@ -18,7 +32,10 @@ class Settings(BaseSettings):
     # SecretStr keeps the password out of logs and tracebacks.
     database_url: SecretStr
     # Only the worker needs the key. The API runs without it and never returns it.
-    openai_api_key: SecretStr | None = None
+    ai_provider: AiProvider = AiProvider.GEMINI
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-3.8-flash"
+    openai_api_key: SecretStr = SecretStr("")
     openai_model: str = "gpt-5.6-luna"
     # Caps AI spending if an account is misused: workflow runs per workspace in 24 hours.
     workflow_daily_limit: int = 200
@@ -33,6 +50,20 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     # Only used by app.db.seed, which refuses to run in production.
     seed_user_password: SecretStr | None = None
+
+    @property
+    def ai(self) -> AiConnection | None:
+        """The chosen AI service, or None when its key is missing and the agents are off."""
+        key, model = {
+            AiProvider.GEMINI: (self.gemini_api_key, self.gemini_model),
+            AiProvider.OPENAI: (self.openai_api_key, self.openai_model),
+        }[self.ai_provider]
+        return AiConnection(self.ai_provider, key, model) if key.get_secret_value() else None
+
+    @field_validator("gemini_api_key", "openai_api_key")
+    @classmethod
+    def trim_key(cls, value: SecretStr) -> SecretStr:
+        return SecretStr(value.get_secret_value().strip())
 
     @field_validator("database_url")
     @classmethod

@@ -1,16 +1,12 @@
 import { Link, Outlet } from "react-router";
 
 import { AccountNav } from "./AccountNav";
+import { SkipLink } from "./SkipLink";
 
 export function SiteLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:bg-surface focus:p-2"
-      >
-        Skip to content
-      </a>
+      <SkipLink />
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-5">
           <Link to="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight whitespace-nowrap">

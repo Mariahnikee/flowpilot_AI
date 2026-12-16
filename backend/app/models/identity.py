@@ -1,7 +1,15 @@
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -45,6 +53,27 @@ class Membership(Base):
         ForeignKey("workspaces.id"), primary_key=True, index=True
     )
     role: Mapped[Role] = mapped_column(enum_type(Role, "role"))
+    created_at: Mapped[CreatedAt]
+
+
+class Invitation(Base):
+    """A link that lets one person join a workspace, once."""
+
+    __tablename__ = "invitations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "email"),
+        CheckConstraint("email = lower(email)", name="email_lowercase"),
+        CheckConstraint("role <> 'owner'", name="not_owner"),
+    )
+
+    id: Mapped[UuidPk]
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
+    email: Mapped[str] = mapped_column(String(254))
+    role: Mapped[Role] = mapped_column(enum_type(Role, "role"))
+    # Only a hash is stored. The link itself is shown once, to the person who made it.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    invited_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[Timestamp]
     created_at: Mapped[CreatedAt]
 
 

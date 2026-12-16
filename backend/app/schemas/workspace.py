@@ -1,8 +1,9 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
 from app.models import Role
-from app.schemas.common import Name, RequestModel, ResponseModel, text_field
+from app.schemas.common import Email, Name, RequestModel, ResponseModel, text_field
 
 
 class WorkspaceOut(ResponseModel):
@@ -23,3 +24,25 @@ class MemberOut(ResponseModel):
     email: str
     full_name: str
     role: Role
+    is_active: bool
+
+
+class MemberUpdate(RequestModel):
+    role: Role | None = None
+    is_active: bool | None = None
+
+
+class InvitationCreate(RequestModel):
+    email: Email
+    role: Role = Role.MEMBER
+
+
+class InvitationOut(ResponseModel):
+    id: UUID
+    email: str
+    role: Role
+    expires_at: datetime
+
+
+class InvitationCreated(InvitationOut):
+    token: str  # Shown once. Only its hash is stored.

@@ -37,6 +37,8 @@ MODEL_FAULTS = (
 
 _INTERNAL = Failure("internal_error", "Something went wrong while processing this enquiry.", True)
 
+_KEY_REFUSED = Failure("ai_access", "The AI service did not accept the key.", False)
+
 
 def _chain(exc: BaseException) -> list[BaseException]:
     """The exception and its causes. The SDK wraps errors raised inside tools."""
@@ -53,11 +55,13 @@ def describe_failure(exc: BaseException) -> Failure:
     for error in _chain(exc):
         match error:
             case openai.RateLimitError(code="insufficient_quota"):
-                return Failure("ai_quota", "The OpenAI account has no credit left.", False)
+                return Failure("ai_quota", "The AI account has no credit left.", False)
             case openai.RateLimitError():
                 return Failure("ai_rate_limited", "The AI service is busy.", True)
             case openai.AuthenticationError() | openai.PermissionDeniedError():
-                return Failure("ai_access", "The OpenAI key was not accepted.", False)
+                return _KEY_REFUSED
+            case openai.BadRequestError() if "valid API key" in str(error.body):
+                return _KEY_REFUSED  # Gemini reports a bad key as a bad request.
             case openai.BadRequestError() | openai.NotFoundError():
                 return Failure("ai_rejected", "The AI service rejected the request.", False)
             case openai.APIError():
@@ -67,7 +71,7 @@ def describe_failure(exc: BaseException) -> Failure:
             case TimeoutError():
                 return Failure("timed_out", "Processing took too long.", True)
             case WorkflowIncomplete(missing=missing):
-                steps = ", ".join(missing)
+                steps = ", ".join(missing).replace("_", " ")
                 return Failure("incomplete", f"These steps did not succeed: {steps}.", True)
     return _INTERNAL
 

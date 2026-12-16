@@ -45,7 +45,7 @@ def register(
         entity_id=workspace.id,
     )
     db.flush()
-    token = _start_session(db, user, workspace)
+    token = start_session(db, user, workspace)
     db.commit()
     return AuthContext(user, workspace, Role.OWNER), token
 
@@ -80,7 +80,7 @@ def log_in(db: Session, *, email: str, password: str, ip: str) -> tuple[AuthCont
     db.execute(delete(LoginFailure).where(*same_caller))
     db.execute(delete(LoginFailure).where(LoginFailure.created_at <= now - FAILURE_WINDOW))
     db.execute(delete(AuthSession).where(AuthSession.expires_at <= now))
-    token = _start_session(db, user, workspace)
+    token = start_session(db, user, workspace)
     db.commit()
     return AuthContext(user, workspace, role), token
 
@@ -111,7 +111,7 @@ def log_out(db: Session, token: str) -> None:
     db.commit()
 
 
-def _start_session(db: Session, user: User, workspace: Workspace) -> str:
+def start_session(db: Session, user: User, workspace: Workspace) -> str:
     token = new_session_token()
     db.add(
         AuthSession(

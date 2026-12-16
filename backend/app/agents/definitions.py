@@ -5,6 +5,7 @@ from agents import Agent, Model, OutputGuardrail, Tool
 from agents.models import get_default_model_settings
 
 from app.agents import guardrails, names, outputs, prompts
+from app.agents.provider import store_setting
 from app.tools.registry import TOOLS_BY_AGENT
 from app.tools.scope import RunContext
 
@@ -80,7 +81,7 @@ def _build(
         model=model,
         model_settings=replace(
             defaults,
-            store=False,  # Customer text is not kept in the OpenAI account's stored responses.
+            store=store_setting(model) if isinstance(model, str) else False,
             parallel_tool_calls=False if tools else None,
         ),
         tools=tools,

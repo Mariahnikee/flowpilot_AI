@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -75,11 +75,23 @@ def start_processing(db: Session, auth: AuthContext, enquiry_id: UUID) -> Workfl
 
 
 def list_enquiries(
-    db: Session, auth: AuthContext, *, status: EnquiryStatus | None, limit: int, offset: int
+    db: Session,
+    auth: AuthContext,
+    *,
+    status: EnquiryStatus | None,
+    search: str | None,
+    lead_id: UUID | None,
+    limit: int,
+    offset: int,
 ) -> tuple[list[Enquiry], int]:
     where = [Enquiry.workspace_id == auth.workspace.id]
     if status is not None:
         where.append(Enquiry.status == status)
+    if lead_id is not None:
+        where.append(Enquiry.lead_id == lead_id)
+    if search:
+        columns = (Enquiry.subject, Enquiry.customer_name, Enquiry.customer_email)
+        where.append(or_(*(column.icontains(search, autoescape=True) for column in columns)))
     total = db.scalar(select(func.count()).select_from(Enquiry).where(*where)) or 0
     items = db.scalars(
         select(Enquiry)

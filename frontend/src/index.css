@@ -11,8 +11,12 @@
   --color-muted: #566362;
   --color-accent: #0f5c63;
   --color-accent-strong: #0a444a;
+  --color-accent-soft: #e6f0f0;
   --color-success: #23693f;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fdf4e3;
   --color-danger: #a3291f;
+  --color-danger-soft: #fcefed;
 }
 
 @layer base {

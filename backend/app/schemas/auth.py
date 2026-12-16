@@ -22,6 +22,24 @@ class LoginRequest(RequestModel):
     password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
+InvitationToken = Annotated[str, StringConstraints(min_length=20, max_length=200)]
+
+
+class InvitationLookup(RequestModel):
+    token: InvitationToken
+
+
+class InvitationDetails(ResponseModel):
+    email: str
+    workspace_name: str
+
+
+class InvitationAccept(RequestModel):
+    token: InvitationToken
+    full_name: Name
+    password: NewPassword
+
+
 class UserOut(ResponseModel):
     id: UUID
     email: str

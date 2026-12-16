@@ -1,9 +1,8 @@
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 
-from app.api.deps import AuthDep
+from app.api.deps import AuthDep, Limit, Offset, Search
 from app.db.session import SessionDep
 from app.models import EnquiryStatus
 from app.schemas.enquiry import EnquiryCreate, EnquiryOut, EnquiryPage, WorkflowRunOut
@@ -22,10 +21,14 @@ def list_enquiries(
     auth: AuthDep,
     db: SessionDep,
     status: EnquiryStatus | None = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 25,
-    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    search: Search = None,
+    lead_id: UUID | None = None,
+    limit: Limit = 25,
+    offset: Offset = 0,
 ) -> EnquiryPage:
-    items, total = enquiries.list_enquiries(db, auth, status=status, limit=limit, offset=offset)
+    items, total = enquiries.list_enquiries(
+        db, auth, status=status, search=search, lead_id=lead_id, limit=limit, offset=offset
+    )
     return EnquiryPage(items=[EnquiryOut.model_validate(item) for item in items], total=total)
 
 

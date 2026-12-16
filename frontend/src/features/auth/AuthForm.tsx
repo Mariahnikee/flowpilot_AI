@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button } from "../../components/Button";
+import { usePageTitle } from "../../components/Layout";
 import { fieldErrors } from "./fieldErrors";
 
 interface AuthFormProps {
@@ -15,6 +16,7 @@ interface AuthFormProps {
 
 export function AuthForm(props: AuthFormProps) {
   const { error } = props;
+  usePageTitle(props.title);
   // Field problems are shown next to their inputs instead.
   const hasFieldErrors = Object.keys(fieldErrors(error)).length > 0;
 

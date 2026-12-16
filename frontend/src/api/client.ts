@@ -66,10 +66,22 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   throw new ApiError(response.status, "unexpected_response", "The server is not responding properly.");
 }
 
-export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   return apiFetch<T>(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+export const apiPost = <T>(path: string, body?: unknown) => send<T>("POST", path, body);
+export const apiPatch = <T>(path: string, body: unknown) => send<T>("PATCH", path, body);
+export const apiDelete = (path: string) => send<undefined>("DELETE", path);
+
+/** Builds "?a=1&b=2", leaving out empty values. */
+export function queryString(params: Record<string, string | number | undefined>): string {
+  const entries = Object.entries(params).flatMap(([key, value]) =>
+    value === undefined || value === "" ? [] : [[key, String(value)]],
+  );
+  return entries.length ? `?${new URLSearchParams(entries).toString()}` : "";
 }

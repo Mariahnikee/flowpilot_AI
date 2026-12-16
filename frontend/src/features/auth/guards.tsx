@@ -16,8 +16,20 @@ export function RequireAuth() {
   const location = useLocation();
   const { data: me, isPending, error, refetch } = useQuery(meQuery);
 
-  if (isPending) return <p role="status">Loading your workspace…</p>;
-  if (error) return <LoadError error={error} onRetry={() => void refetch()} />;
+  if (isPending) {
+    return (
+      <p role="status" className="p-8">
+        Loading your workspace…
+      </p>
+    );
+  }
+  if (error) {
+    return (
+      <main className="p-8">
+        <LoadError error={error} onRetry={() => void refetch()} />
+      </main>
+    );
+  }
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <Outlet context={me} />;
 }

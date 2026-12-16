@@ -2,13 +2,14 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import { fakeApi, renderAt, signedOut } from "../../test/app";
+import { EMPTY_PAGE, fakeApi, me as makeMe, renderAt, requestBody, signedIn, signedOut } from "../../test/app";
 
-const me = {
-  user: { id: "u1", email: "ada@example.com", full_name: "Ada Obi" },
-  workspace: { id: "w1", name: "Obi Studio" },
-  role: "owner",
-};
+const me = makeMe();
+const overview = {
+  ...signedIn(),
+  "GET /api/proposals?status=pending&limit=5": [200, EMPTY_PAGE],
+  "GET /api/tasks?status=open&limit=5": [200, EMPTY_PAGE],
+} as const;
 
 async function fillLogin() {
   await userEvent.type(await screen.findByLabelText("Email"), "ada@example.com");
@@ -17,15 +18,14 @@ async function fillLogin() {
 }
 
 test("a signed-out visitor is sent to sign in, then back to the app", async () => {
-  const api = fakeApi({ ...signedOut, "POST /api/auth/login": [200, me] });
+  const api = fakeApi({ ...overview, ...signedOut, "POST /api/auth/login": [200, me] });
   const router = renderAt("/app");
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 
   await fillLogin();
-  expect(await screen.findByRole("heading", { name: "Obi Studio" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/app");
-  const login = api.mock.calls.find(([url]) => url === "/api/auth/login");
-  expect(JSON.parse(String(login?.[1]?.body))).toEqual({
+  expect(requestBody(api, "POST", "/api/auth/login")).toEqual({
     email: "ada@example.com",
     password: "correct-horse-battery",
   });
@@ -60,7 +60,7 @@ test("sign-up shows a server field error next to its input", async () => {
 });
 
 test("signing out leaves the app", async () => {
-  fakeApi({ "GET /api/auth/me": [200, me], "POST /api/auth/logout": [204] });
+  fakeApi({ ...overview, "POST /api/auth/logout": [204] });
   renderAt("/app");
   await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();

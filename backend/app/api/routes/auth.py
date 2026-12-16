@@ -3,8 +3,16 @@ from fastapi import APIRouter, Request, Response
 from app.api.deps import SESSION_COOKIE, AuthDep
 from app.core.config import get_settings
 from app.db.session import SessionDep
-from app.schemas.auth import LoginRequest, MeResponse, RegisterRequest
+from app.schemas.auth import (
+    InvitationAccept,
+    InvitationDetails,
+    InvitationLookup,
+    LoginRequest,
+    MeResponse,
+    RegisterRequest,
+)
 from app.services import auth as auth_service
+from app.services import team
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -32,6 +40,20 @@ def register(body: RegisterRequest, response: Response, db: SessionDep) -> MeRes
 def login(body: LoginRequest, request: Request, response: Response, db: SessionDep) -> MeResponse:
     ip = request.client.host if request.client else "unknown"
     auth, token = auth_service.log_in(db, email=body.email, password=body.password, ip=ip)
+    _set_session_cookie(response, token)
+    return MeResponse.model_validate(auth)
+
+
+@router.post("/invitation")
+def look_up_invitation(body: InvitationLookup, db: SessionDep) -> InvitationDetails:
+    """A POST, so the secret token is not written to access logs."""
+    invitation, workspace = team.find_invitation(db, body.token)
+    return InvitationDetails(email=invitation.email, workspace_name=workspace.name)
+
+
+@router.post("/accept-invitation", status_code=201)
+def accept_invitation(body: InvitationAccept, response: Response, db: SessionDep) -> MeResponse:
+    auth, token = team.accept_invitation(db, **body.model_dump())
     _set_session_cookie(response, token)
     return MeResponse.model_validate(auth)
 

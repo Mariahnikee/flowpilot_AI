@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
 
 from app.core.errors import AppError
 from app.db.session import SessionDep
@@ -11,6 +11,10 @@ from app.services.auth import AuthContext, resolve_session
 
 SESSION_COOKIE = "flowpilot_session"
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+Limit = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0, le=100_000)]
+Search = Annotated[str | None, Query(max_length=100)]
 
 
 def require_same_origin(request: Request) -> None:

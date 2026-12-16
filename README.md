@@ -3,9 +3,9 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 8 of 12.** The backend is built: accounts, enquiries, agents, approvals
-and email delivery. The agents are tested with scripted AI replies; they have **not yet been
-run against OpenAI**. The approval centre and dashboard pages are not built yet.
+**Status: stage 9 of 12.** The backend and all web pages are built. The agents are tested
+with scripted AI replies; they have **not yet been run against a real AI model**. Evaluation and
+deployment are still to come.
 
 ## Run it locally
 
@@ -39,7 +39,7 @@ Node 22.12 or newer, and PostgreSQL 18 (on Windows, inside WSL).
    The demo accounts and their password are in `.env.example`.
 
 4. Start the worker in another terminal. It sends approved emails and runs the agents.
-   The agents need an OpenAI key in `.env` and make paid API calls. Without a key the worker
+   The agents need a Gemini or OpenAI key in `.env` (see below). Without a key the worker
    still delivers emails, and enquiries simply wait.
 
    ```sh
@@ -67,6 +67,45 @@ Node 22.12 or newer, and PostgreSQL 18 (on Windows, inside WSL).
 
 Integration tests fail, rather than skip, when `TEST_DATABASE_URL` is missing. They
 refuse any database whose name does not end in `_test`.
+
+## Choosing the AI service
+
+The agents use the OpenAI Agents SDK, which can talk to either service. Set these in `.env`
+and restart the worker.
+
+| `AI_PROVIDER` | Key | Default model |
+|---|---|---|
+| `gemini` (default) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com/apikey) | `gemini-3.8-flash` |
+| `openai` | `OPENAI_API_KEY`; calls are paid | `gpt-5.6-luna` |
+
+Gemini has a free tier with limits per minute and per day, shown in AI Studio. **On the free
+tier Google uses what you send to improve its products, so use made-up customers only.** If
+billing is on for the key's project, calls are charged.
+
+Only the worker reads the key. It is never logged or returned by the API.
+
+## The web app
+
+| Page | What it is for |
+|---|---|
+| Overview | Decisions and tasks waiting for you, late replies, and totals |
+| Approvals | Read the customer's message beside the draft, then approve, edit or reject |
+| Enquiries | Search, open, add and reprocess enquiries |
+| Leads | Search, open and edit the leads found in enquiries |
+| Agent activity | Each agent's runs, time and tokens |
+| History | Workflow runs step by step, and the audit trail |
+| Settings | Business information for the agents, the team, and system status |
+
+Every figure comes from the database. The success rate stays empty until a workflow has
+finished. Open pages refresh every ten seconds.
+
+The worker reports that it is alive every 20 seconds. If it stops, or has no AI key, a banner
+on every page says what is waiting.
+
+**Adding people.** An owner or admin creates an invitation link in Settings and sends it
+themselves; FlowPilot does not email it. The link works once, for seven days, and is shown
+only when created, because the database stores only its hash. Owners manage admins and members.
+Admins manage members. Turning off someone's access also signs them out.
 
 ## How access works
 
@@ -153,8 +192,9 @@ knows the first attempt failed:
 Known limits: "sent" means the mail server accepted the message. Later bounces are not
 tracked, and customers' replies go to `EMAIL_FROM`, not into FlowPilot.
 
-**Privacy:** enquiries and business information are sent to OpenAI to be processed. SDK
-tracing is off, and requests ask OpenAI not to store responses.
+**Privacy:** enquiries and business information are sent to the chosen AI service to be
+processed. SDK tracing is off. Requests ask OpenAI not to store responses; Gemini has no such
+setting, and its free tier uses the content as described above.
 
 ## What agents can do
 

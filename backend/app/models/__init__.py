@@ -21,7 +21,16 @@ from app.models.crm import (
     Level,
     TaskStatus,
 )
-from app.models.identity import AuthSession, LoginFailure, Membership, Role, User, Workspace
+from app.models.identity import (
+    AuthSession,
+    Invitation,
+    LoginFailure,
+    Membership,
+    Role,
+    User,
+    Workspace,
+)
+from app.models.system import WorkerHeartbeat
 from app.models.workflow import AgentRun, RunKind, RunStatus, StepStatus, ToolCall, WorkflowRun
 
 __all__ = [
@@ -35,6 +44,7 @@ __all__ = [
     "EnquiryChannel",
     "EnquiryStatus",
     "FollowUpTask",
+    "Invitation",
     "Lead",
     "LeadStatus",
     "Level",
@@ -52,6 +62,7 @@ __all__ = [
     "TaskStatus",
     "ToolCall",
     "User",
+    "WorkerHeartbeat",
     "WorkflowRun",
     "Workspace",
 ]

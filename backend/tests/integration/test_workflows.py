@@ -341,7 +341,7 @@ def test_agent_that_only_claims_to_reply_fails_the_run_after_retries(
 
     run = the_run(db)
     assert (run.status, run.attempts, run.error_code) == (RunStatus.FAILED, 3, "incomplete")
-    assert run.error_message == "These steps did not succeed: draft_reply."
+    assert run.error_message == "These steps did not succeed: draft reply."
     assert db.get_one(Enquiry, enquiry_id).status == "failed"
     make_due(db)
     assert not work(sessions, Script())  # Nothing is left in the queue.

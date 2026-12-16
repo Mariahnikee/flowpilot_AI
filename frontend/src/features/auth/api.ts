@@ -41,6 +41,8 @@ function useSignedIn<Input>(path: string) {
 }
 
 export const useLogIn = () => useSignedIn<LoginInput>("/auth/login");
+export const useAcceptInvitation = () =>
+  useSignedIn<{ token: string; full_name: string; password: string }>("/auth/accept-invitation");
 export const useSignUp = () => useSignedIn<SignUpInput>("/auth/register");
 
 export function useLogOut() {

@@ -9,17 +9,18 @@ import logging
 import signal
 import time
 from collections.abc import Awaitable, Callable
+from uuid import uuid4
 
-from agents import OpenAIProvider
-from openai import AsyncOpenAI
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import Settings, get_settings
+from app.agents.provider import connect
+from app.core.config import AiConnection, get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_engine
 from app.delivery import outbox
 from app.delivery.email import EmailSender, make_sender
+from app.services import system
 from app.tools.scope import RunContext
 from app.workflows import queue
 from app.workflows.engine import WorkflowEngine
@@ -93,6 +94,29 @@ async def deliver_emails(
     await repeat(lambda: asyncio.to_thread(outbox.deliver_next, sessions, sender), stop)
 
 
+async def report_heartbeats(
+    sessions: sessionmaker[Session], email_backend: str, ai_model: str | None, stop: asyncio.Event
+) -> None:
+    worker_id = uuid4()
+
+    def beat() -> None:
+        with sessions() as db:
+            system.record_heartbeat(db, worker_id, email_backend=email_backend, ai_model=ai_model)
+
+    def remove() -> None:
+        with sessions() as db:
+            system.remove_heartbeat(db, worker_id)
+
+    while not stop.is_set():
+        # The other loops report a database problem, so this one only waits.
+        with contextlib.suppress(OperationalError):
+            await asyncio.to_thread(beat)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), system.HEARTBEAT_SECONDS)
+    with contextlib.suppress(OperationalError):
+        await asyncio.to_thread(remove)
+
+
 async def run_agents(
     sessions: sessionmaker[Session], engine: WorkflowEngine, stop: asyncio.Event, daily_limit: int
 ) -> None:
@@ -126,29 +150,27 @@ async def main() -> None:
 
     sessions = sessionmaker(get_engine(), expire_on_commit=False)
     sender = make_sender(settings)
-    key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else ""
-    logger.info(
-        "worker_started",
-        extra={"email_backend": sender.name, "model": settings.openai_model if key else None},
-    )
+    ai = settings.ai
+    model = ai.model if ai else None
+    logger.info("worker_started", extra={"email_backend": sender.name, "model": model})
     # Two separate loops, so a long agent run does not delay an approved email.
     async with asyncio.TaskGroup() as tasks:
         tasks.create_task(deliver_emails(sessions, sender, stop))
-        if key:
-            tasks.create_task(_run_agents_with_openai(settings, key, sessions, stop))
+        tasks.create_task(report_heartbeats(sessions, sender.name, model, stop))
+        if ai:
+            limit = settings.workflow_daily_limit
+            tasks.create_task(_run_connected_agents(ai, sessions, stop, limit))
         else:
-            logger.warning("agents_disabled", extra={"reason": "OPENAI_API_KEY is not set"})
+            reason = f"{settings.ai_provider.value.upper()}_API_KEY is not set"
+            logger.warning("agents_disabled", extra={"reason": reason})
     logger.info("worker_stopped")
 
 
-async def _run_agents_with_openai(
-    settings: Settings, key: str, sessions: sessionmaker[Session], stop: asyncio.Event
+async def _run_connected_agents(
+    ai: AiConnection, sessions: sessionmaker[Session], stop: asyncio.Event, daily_limit: int
 ) -> None:
-    async with AsyncOpenAI(api_key=key, timeout=60, max_retries=2) as client:
-        engine = WorkflowEngine(
-            lambda _: settings.openai_model, OpenAIProvider(openai_client=client)
-        )
-        await run_agents(sessions, engine, stop, settings.workflow_daily_limit)
+    async with connect(ai) as models:
+        await run_agents(sessions, WorkflowEngine(lambda _: ai.model, models), stop, daily_limit)
 
 
 if __name__ == "__main__":
