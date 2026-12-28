@@ -58,3 +58,39 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_PASSWORD: flowpilot_ci
+      EMAIL_BACKEND: file
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker compose config --quiet
+      - run: docker compose build
+      # The whole stack, with the agents off (no AI key): migrations, API, worker and web.
+      - run: docker compose up --detach
+      - name: Wait until the API answers through the web container
+        run: |
+          for _ in $(seq 60); do
+            curl --fail --silent http://127.0.0.1:8080/api/health/ready && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: Check the running stack
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -q '<div id="root">'
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/health/ready
+          curl --fail --silent --show-error --head http://127.0.0.1:8080/approvals \
+            | grep -qi "content-security-policy"
+          # A write from another site must be refused.
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -H 'Origin: https://evil.example' -H 'Content-Type: application/json' \
+            -d '{"email":"a@example.com","password":"x"}' http://127.0.0.1:8080/api/auth/login)
+          test "$code" = 403
+          docker compose logs worker | grep -q worker_started
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes

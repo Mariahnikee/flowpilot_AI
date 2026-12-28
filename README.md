@@ -3,9 +3,11 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 10 of 12.** The backend and all web pages are built. The agents are tested
+**Status: stage 11 of 12.** The backend and all web pages are built. The agents are tested
 with scripted AI replies and evaluated on Gemini with 26 made-up enquiries (see
-[AI evaluation](#ai-evaluation)). Docker and deployment are still to come.
+[AI evaluation](#ai-evaluation)). Docker files and a
+[deployment guide](docs/deployment.md) are written, but the images have **not yet been
+built or run**.
 
 ## Run it locally
 
@@ -54,6 +56,11 @@ Node 22.12 or newer, and PostgreSQL 18 (on Windows, inside WSL).
    npm ci
    npm run dev
    ```
+
+## Run it with Docker
+
+`docker compose up --build` runs the database, API, worker and web app together. Set-up,
+servers, backups and what is still untested: [docs/deployment.md](docs/deployment.md).
 
 ## Run the checks
 
@@ -255,6 +262,7 @@ backend/app/worker.py Background process that runs the agents
 backend/evals/      Evaluation dataset, runner, scoring and results
 backend/migrations/ Alembic migrations
 frontend/src/       React app
-docs/               Evaluation and other write-ups
+docs/               Evaluation and deployment
+docker-compose.yml  The whole system in containers
 scripts/dev-db.sh   Local PostgreSQL
 ```

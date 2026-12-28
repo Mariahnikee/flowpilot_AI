@@ -25,7 +25,11 @@ class AiConnection:
 class Settings(BaseSettings):
     """Runtime configuration. Environment variables take precedence over .env."""
 
-    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
+    # An empty value counts as unset, so Docker Compose can pass optional settings through
+    # as "${NAME:-}" and the defaults below still apply.
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env", extra="ignore", env_ignore_empty=True
+    )
 
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
