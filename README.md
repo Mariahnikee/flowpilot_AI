@@ -3,11 +3,18 @@
 A workflow platform where AI agents process customer enquiries and propose actions,
 and a person approves each action before anything leaves the system.
 
-**Status: stage 11 of 12.** The backend and all web pages are built. The agents are tested
-with scripted AI replies and evaluated on Gemini with 26 made-up enquiries (see
-[AI evaluation](#ai-evaluation)). Docker files and a
-[deployment guide](docs/deployment.md) are written, but the images have **not yet been
-built or run**.
+**Status:** the backend, web app and agents are finished and tested, and the agents have been
+measured on Gemini with 26 made-up enquiries (see [AI evaluation](#ai-evaluation)). The Docker
+files and the GitHub Actions checks are written but have **not been run yet**, and no real
+email provider has been tried.
+
+| Read more | |
+|---|---|
+| [Architecture](docs/architecture.md) | Diagrams, main decisions and known limits |
+| [API](docs/api.md) | Every route and who may use it |
+| [AI evaluation](docs/evaluation.md) | Method, results and problems found |
+| [Deployment](docs/deployment.md) | Docker, servers and backups |
+| [AGENTS.md](AGENTS.md) | Rules for changing the code |
 
 ## Run it locally
 
@@ -74,6 +81,10 @@ servers, backups and what is still untested: [docs/deployment.md](docs/deploymen
 
 Integration tests fail, rather than skip, when `TEST_DATABASE_URL` is missing. They
 refuse any database whose name does not end in `_test`.
+
+The tests use scripted AI replies. Real AI calls have their own command,
+`uv run python -m evals.run`; see [AI evaluation](docs/evaluation.md#running-it). It empties the
+test database, so do not run it at the same time as the tests.
 
 ## Choosing the AI service
 
@@ -227,7 +238,8 @@ given only its own (see `backend/app/tools/registry.py`).
 | `update_lead` | Lead management | Fills gaps and adds notes; never overwrites |
 | `update_lead_status` | Lead management | Moves forward to contacted or qualified; anything else becomes a proposal |
 | `propose_reply` | Response | Proposal only |
-| `propose_follow_up_email`, `propose_follow_up_task` | Follow-up | Proposal only |
+| `propose_follow_up_task` | Follow-up | Proposal only |
+| `propose_follow_up_email` | Follow-up | Proposal only; refused until a first reply was sent |
 | `get_follow_up_status` | Follow-up | Reads |
 | `get_workflow_history` | Response, Follow-up | Reads |
 
@@ -262,7 +274,7 @@ backend/app/worker.py Background process that runs the agents
 backend/evals/      Evaluation dataset, runner, scoring and results
 backend/migrations/ Alembic migrations
 frontend/src/       React app
-docs/               Evaluation and deployment
+docs/               Architecture, API, evaluation and deployment
 docker-compose.yml  The whole system in containers
 scripts/dev-db.sh   Local PostgreSQL
 ```

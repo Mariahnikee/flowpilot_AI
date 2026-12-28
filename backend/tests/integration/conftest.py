@@ -7,11 +7,12 @@ from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Connection, Engine, create_engine, make_url
+from sqlalchemy import Connection, Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import REPO_ROOT
 from app.db.session import get_session
+from app.models import Base
 
 PASSWORD = "correct-horse-battery"
 NewClient = Callable[[], TestClient]
@@ -41,6 +42,11 @@ def alembic_config(database_url: str) -> Config:
 def engine(database_url: str, alembic_config: Config) -> Iterator[Engine]:
     command.upgrade(alembic_config, "head")
     test_engine = create_engine(database_url)
+    # `python -m evals.run` leaves its enquiries here so they can be inspected. The tests
+    # themselves never save anything, and some expect to start without data.
+    with test_engine.begin() as conn:
+        tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+        conn.execute(text(f"TRUNCATE {tables} CASCADE"))
     yield test_engine
     test_engine.dispose()
 

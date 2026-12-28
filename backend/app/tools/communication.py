@@ -12,6 +12,9 @@ from app.tools.scope import ToolScope
 
 Rationale = Annotated[str, text_field(500)]
 
+# Without this, some models keep looking up the status until they reach the turn limit.
+FINISHED = "Recorded. Do not check it again. Give your final answer unless a step is left."
+
 
 class EmailArgs(ToolArgs):
     subject: MessageSubject
@@ -60,7 +63,10 @@ def _propose_email(scope: ToolScope, args: EmailArgs, kind: ProposalKind) -> dic
         rationale=args.rationale,
         agent_name=scope.agent_name,
     )
-    return {"outcome": "waiting_for_approval" if created else "already_proposed"}
+    return {
+        "outcome": "waiting_for_approval" if created else "already_proposed",
+        "next": FINISHED,
+    }
 
 
 def _propose_reply(scope: ToolScope, args: EmailArgs) -> dict[str, Any]:
@@ -68,6 +74,13 @@ def _propose_reply(scope: ToolScope, args: EmailArgs) -> dict[str, Any]:
 
 
 def _propose_follow_up_email(scope: ToolScope, args: EmailArgs) -> dict[str, Any]:
+    if follow_ups.get_timing(scope.db, scope.enquiry).answered_at is None:
+        # Otherwise a reviewer would get two first messages for the same customer.
+        raise ToolRefusal(
+            "first_reply_not_sent",
+            "No reply has been sent to this customer yet, so there is nothing to follow up by "
+            "email. If a colleague must act, suggest a task instead.",
+        )
     return _propose_email(scope, args, ProposalKind.SEND_FOLLOW_UP)
 
 
@@ -97,6 +110,7 @@ def _propose_follow_up_task(scope: ToolScope, args: FollowUpTaskArgs) -> dict[st
     return {
         "outcome": "waiting_for_approval" if created else "already_proposed",
         "due_at": proposal.payload["due_at"],
+        "next": FINISHED,
     }
 
 
@@ -124,7 +138,7 @@ propose_reply = AgentTool(
 propose_follow_up_email = AgentTool(
     "propose_follow_up_email",
     "Submit a follow-up email to this customer for a person to review. It is not sent until "
-    "approved. Use it to chase or update, not for the first reply.",
+    "approved. Refused until a first reply has been sent.",
     EmailArgs,
     _propose_follow_up_email,
 )

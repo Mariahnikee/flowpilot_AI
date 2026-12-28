@@ -24,6 +24,13 @@ def _no_placeholders(text: str) -> str:
     return text
 
 
+def _real_line_breaks(text: str) -> str:
+    """Models sometimes write a line break as the two characters \\n, which customers would see."""
+    if "\n" in text:
+        return text  # It has real ones, so this one was meant.
+    return re.sub(r"\\r\\n|\\n", "\n", text).strip()
+
+
 def _single_line(text: str) -> str:
     """A line break in a subject could smuggle extra headers into an email."""
     if len(text.splitlines()) > 1:
@@ -32,7 +39,12 @@ def _single_line(text: str) -> str:
 
 
 MessageSubject = Annotated[Subject, AfterValidator(_single_line), AfterValidator(_no_placeholders)]
-MessageBody = Annotated[str, text_field(5000), AfterValidator(_no_placeholders)]
+MessageBody = Annotated[
+    str,
+    text_field(5000),
+    AfterValidator(_real_line_breaks),
+    AfterValidator(_no_placeholders),
+]
 
 
 class EmailPayload(RequestModel):

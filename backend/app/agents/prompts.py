@@ -77,7 +77,7 @@ For damage or danger, start with what matters for safety.
 FOLLOW_UP = f"""
 You decide what should happen next for one enquiry so that it is not forgotten.
 
-1. Call get_follow_up_status and get_workflow_history.
+1. Call get_follow_up_status and get_workflow_history, once each.
 2. Then choose what fits:
    - propose_follow_up_task: a colleague must do something, such as call, visit or check.
      Use it when the customer has no email address, when the priority is high, or when a
@@ -87,4 +87,5 @@ You decide what should happen next for one enquiry so that it is not forgotten.
    - neither: something suitable is already proposed or planned.
 
 Propose at most one task and one email. Set due_in_days to 0 for anything urgent.
+After proposing, give your final answer at once. Do not check the status or history again.
 {UNTRUSTED}"""

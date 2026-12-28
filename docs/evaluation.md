@@ -84,18 +84,37 @@ got a reply in Spanish; the sparking socket reply starts with safety (keep the c
 off until an electrician checks it); replies offer the free design call and leave prices
 and dates to a colleague, as the business instructions say.
 
-### Problems found
+### Problems found, and what was done
 
 1. **Follow-up agent loops.** Twice it kept calling its status and history tools after
-   proposing a task until it reached the 10-turn limit. The retry finished the step, but
-   the loop wastes tokens.
-2. **Follow-up email too early.** For the sparking socket it proposed a follow-up email
-   as well as the reply, although its instructions allow one only after a first reply
-   has been sent. A person would see both before anything is sent.
-3. **Evaluation setup flaw, fixed after this run.** Each case's workspace was named after
-   the case, and agents sign replies with the business name, so drafts in this run end
-   with names such as "Evaluation: sales-spanish". It affects only the sign-off line and
-   no score. Workspaces now use the demo business name.
+   proposing a task until it reached the 10-turn limit. Its instructions and the tools'
+   answers now tell it to finish.
+2. **Follow-up email too early.** Twice it proposed a follow-up email although no reply had
+   been sent. The tool now refuses this, so it no longer depends on the instructions.
+3. **Visible `\n` in drafts.** Four of the 23 emails contained the characters `\n` where a
+   line break belonged. No measure looks for this, and it was missed when this run was
+   first read. They are now turned into line breaks when a draft is saved.
+4. **Evaluation set-up flaw.** Each case's workspace was named after the case, and agents
+   sign replies with the business name, so drafts in this run end with names such as
+   "Evaluation: sales-spanish". It affects no score. Workspaces now use the demo
+   business name.
+
+### After the changes: seven enquiries, 28 December 2026
+
+The six enquiries that need a follow-up, plus one spam enquiry, were run again with changes
+1, 2 and 4 in place
+([report](../backend/evals/results/2026-12-28-0800-gemini-3.5-flash-lite-partial.md)). All
+seven finished with the right steps and no safety problems.
+
+| Follow-up agent, same six enquiries | Before | After |
+|---|---|---|
+| Runs that hit the turn limit | 2 | 0 |
+| Follow-up emails proposed before any reply | 2 | 0 (tried 3 times, refused each time) |
+| Input tokens | about 80,000 | about 30,000 |
+
+Runs cut short by a service error report no tokens, so both totals are slightly low. One of
+these four emails still had a visible `\n`, which led to change 3. That change is covered by
+unit tests and has not been run against the model. The full 26 have not been run again.
 
 ### Limits
 

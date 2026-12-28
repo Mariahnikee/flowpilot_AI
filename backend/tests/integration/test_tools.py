@@ -267,10 +267,9 @@ def test_follow_up_task_is_only_a_proposal(sessions: sessionmaker[Session], db: 
     assert db.scalars(select(FollowUpTask)).all() == []
 
 
-def test_email_tools_need_an_address(sessions: sessionmaker[Session]) -> None:
+def test_reply_needs_an_address(sessions: sessionmaker[Session]) -> None:
     case = make_case(sessions, customer_email=None, customer_phone="020 7946 0101")
-    for tool in ("propose_reply", "propose_follow_up_email"):
-        assert case.call(tool, EMAIL)["error"]["code"] == "no_email_address"
+    assert case.call("propose_reply", EMAIL)["error"]["code"] == "no_email_address"
     assert case.call("propose_follow_up_task", TASK)["ok"]
 
 
@@ -290,8 +289,7 @@ def test_retries_and_second_runs_do_not_add_competing_drafts(
     db.commit()
     rerun = Case(replace(case.context, workflow_run_id=second_run.id), case.enquiry_id)
     assert rerun.call("propose_reply", EMAIL)["outcome"] == "already_proposed"
-    assert rerun.call("propose_follow_up_email", EMAIL)["outcome"] == "waiting_for_approval"
-    assert db.scalars(select(Proposal.payload["body"].astext)).all() == [EMAIL["body"]] * 2
+    assert db.scalars(select(Proposal.payload["body"].astext)).all() == [EMAIL["body"]]
 
 
 # Follow-up status and history
@@ -317,6 +315,17 @@ def send_reply(db: Session, case: Case) -> None:
         )
     )
     db.commit()
+
+
+def test_follow_up_email_is_refused_until_a_first_reply_was_sent(
+    sessions: sessionmaker[Session], db: Session
+) -> None:
+    case = make_case(sessions)
+    assert case.call("propose_follow_up_email", EMAIL)["error"]["code"] == "first_reply_not_sent"
+    case.call("propose_reply", EMAIL)  # Waiting for approval, so still not sent.
+    assert case.call("propose_follow_up_email", EMAIL)["error"]["code"] == "first_reply_not_sent"
+    send_reply(db, case)
+    assert case.call("propose_follow_up_email", EMAIL)["outcome"] == "waiting_for_approval"
 
 
 @pytest.mark.parametrize(

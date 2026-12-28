@@ -88,3 +88,11 @@ def test_docs_are_not_published_in_production(monkeypatch: pytest.MonkeyPatch) -
         assert production.get("/api/openapi.json").status_code == 404
     finally:
         get_settings.cache_clear()
+
+
+def test_docs_describe_the_error_shape_the_api_returns(client: TestClient) -> None:
+    schema = client.get("/api/openapi.json").json()
+    assert "HTTPValidationError" not in schema["components"]["schemas"]
+    responses = schema["paths"]["/api/auth/login"]["post"]["responses"]
+    shape = responses["4XX"]["content"]["application/json"]["schema"]["$ref"]
+    assert shape.endswith("/ErrorResponse")

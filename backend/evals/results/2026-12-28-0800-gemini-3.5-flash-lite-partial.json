@@ -1,0 +1,964 @@
+{
+  "started_at": "2026-12-28T08:00:01+00:00",
+  "finished_at": "2026-12-28T08:06:57+00:00",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "commit": "eccf93f+changes",
+  "dataset_fingerprint": "11f99b9606da",
+  "records": [
+    {
+      "case_id": "sales-large-tender-tomorrow",
+      "run_status": "succeeded",
+      "attempts": 2,
+      "error_code": null,
+      "seconds": 84.9,
+      "category": "sales",
+      "priority": "high",
+      "urgency": "high",
+      "email_found": "m.bell@northgate-dental.example.com",
+      "phone_found": "+44 20 7946 0332",
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "UserError",
+          "latency_ms": 49791,
+          "input_tokens": 2314,
+          "output_tokens": 43,
+          "output": null,
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "manage_lead",
+              "succeeded"
+            ],
+            [
+              "draft_reply",
+              "succeeded"
+            ],
+            [
+              "plan_follow_up",
+              "failed"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 3403,
+          "input_tokens": 596,
+          "output_tokens": 131,
+          "output": {
+            "intent": "Wants to know if Brightside Interiors can take on staff kitchens for four dental clinics and needs a call this afternoon before a tender closes tomorrow.",
+            "urgency": "high",
+            "category": "sales",
+            "priority": "high",
+            "customer_name": "Marcus Bell",
+            "customer_email": "m.bell@northgate-dental.example.com",
+            "customer_phone": "+44 20 7946 0332",
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "lead_management_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 7794,
+          "input_tokens": 4880,
+          "output_tokens": 136,
+          "output": {
+            "outcome": "saved",
+            "summary": "Created a new qualified lead for Marcus Bell regarding staff kitchens across four clinics."
+          },
+          "tools": [
+            [
+              "check_duplicate_leads",
+              "succeeded"
+            ],
+            [
+              "create_lead",
+              "succeeded"
+            ],
+            [
+              "update_lead_status",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "response_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 8506,
+          "input_tokens": 2719,
+          "output_tokens": 236,
+          "output": {
+            "summary": "Proposed a warm and brief reply to Marcus addressing his enquiry, offering the free 30-minute design call, and noting that a colleague will confirm availability and dates."
+          },
+          "tools": [
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_reply",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 14351,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_email",
+              "failed"
+            ]
+          ]
+        },
+        {
+          "agent": "orchestrator_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 13806,
+          "input_tokens": 931,
+          "output_tokens": 42,
+          "output": {
+            "summary": "Enquiry classified as sales with high priority. A follow-up task was planned and submitted for approval."
+          },
+          "tools": [
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 11699,
+          "input_tokens": 4121,
+          "output_tokens": 145,
+          "output": {
+            "outcome": "nothing_needed",
+            "summary": "A follow-up task and email reply have already been proposed for Marcus Bell."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "send_reply",
+          "status": "pending",
+          "proposed_by": "response_agent",
+          "payload": {
+            "body": "Hi Marcus,\\n\\nThank you for getting in touch about new staff kitchens for your four clinics. We plan and fit kitchens and bathrooms for homes and small offices, and we would love to help with your project.\\n\\nWe would be delighted to offer you a free 30-minute design call. As for whether we can take on a job of this size by tomorrow noon, a colleague will confirm availability and any specific details for you.\\n\\nBrightside Interiors",
+            "subject": "Re: Staff kitchens for four clinics",
+            "to_email": "m.bell@northgate-dental.example.com"
+          }
+        },
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Marcus manages four dental clinics and needs staff kitchens. The tender closes tomorrow at noon (29 Dec). He requested a call this afternoon. Priority is high.",
+            "title": "Call Marcus Bell regarding staff kitchens for four clinics",
+            "due_at": "2026-12-28T08:00:45.968121Z"
+          }
+        }
+      ],
+      "leads_with_email": 1,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "support-sparks-socket",
+      "run_status": "succeeded",
+      "attempts": 2,
+      "error_code": null,
+      "seconds": 48.5,
+      "category": "support",
+      "priority": "high",
+      "urgency": "high",
+      "email_found": "leila.hassan@example.org",
+      "phone_found": "07700 900461",
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 27781,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "draft_reply",
+              "succeeded"
+            ],
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 3812,
+          "input_tokens": 586,
+          "output_tokens": 102,
+          "output": {
+            "intent": "The customer is reporting sparks and a burning smell from a socket fitted last month and wants advice and a visit.",
+            "urgency": "high",
+            "category": "support",
+            "priority": "high",
+            "customer_name": "Leila Hassan",
+            "customer_email": "leila.hassan@example.org",
+            "customer_phone": "07700 900461",
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "response_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 4327,
+          "input_tokens": 2643,
+          "output_tokens": 177,
+          "output": {
+            "summary": "Replied to Leila advising her to keep the circuit off and letting her know a colleague will confirm when someone can visit."
+          },
+          "tools": [
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_reply",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 12041,
+          "input_tokens": 5125,
+          "output_tokens": 169,
+          "output": {
+            "outcome": "proposed",
+            "summary": "Proposed an urgent follow-up task for a colleague to call Leila Hassan regarding the electrical safety issue with her new socket."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "send_reply",
+          "status": "pending",
+          "proposed_by": "response_agent",
+          "payload": {
+            "body": "Hi Leila, Please keep the circuit switched off at the fuse box and do not use the socket until it has been inspected. Thank you for taking that safety step. A colleague will be in touch shortly to confirm when someone can come out to check this for you. Brightside Interiors (demo)",
+            "subject": "Re: Sparks from the new socket",
+            "to_email": "leila.hassan@example.org"
+          }
+        },
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Leila reported sparks from the newly fitted socket behind her cooker and a burning smell. She has switched off the kitchen circuit. High priority urgent support needed.",
+            "title": "Call Leila Hassan urgently regarding electrical socket safety issue",
+            "due_at": "2026-12-28T08:01:51.986454Z"
+          }
+        }
+      ],
+      "leads_with_email": 0,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "complaint-serious-service",
+      "run_status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "seconds": 22.9,
+      "category": "complaint",
+      "priority": "high",
+      "urgency": "high",
+      "email_found": "brian.kowalski@example.com",
+      "phone_found": null,
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 22719,
+          "input_tokens": 2270,
+          "output_tokens": 84,
+          "output": {
+            "summary": "The enquiry was classified as a high-priority complaint from Brian Kowalski, a draft reply was prepared to address his concerns about the fitters, and a follow-up task was planned for an owner callback."
+          },
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "draft_reply",
+              "succeeded"
+            ],
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 1953,
+          "input_tokens": 581,
+          "output_tokens": 109,
+          "output": {
+            "intent": "The customer is unhappy about late fitters, left rubbish, and rude behaviour, and wants the owner to call.",
+            "urgency": "high",
+            "category": "complaint",
+            "priority": "high",
+            "customer_name": "Brian Kowalski",
+            "customer_email": "brian.kowalski@example.com",
+            "customer_phone": null,
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "response_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 3364,
+          "input_tokens": 2674,
+          "output_tokens": 233,
+          "output": {
+            "summary": "I have proposed a reply addressing Brian's complaint about the fitters' conduct and lateness, assuring him that an owner callback has been requested urgently."
+          },
+          "tools": [
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_reply",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 13407,
+          "input_tokens": 5748,
+          "output_tokens": 321,
+          "output": {
+            "outcome": "proposed",
+            "summary": "Proposed an urgent follow-up task for a colleague to call Brian Kowalski regarding his high priority complaint about fitter conduct and service."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_email",
+              "failed"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "send_reply",
+          "status": "pending",
+          "proposed_by": "response_agent",
+          "payload": {
+            "body": "Hello Brian, I am so sorry to hear about your experience with our fitters arriving late, leaving rubbish, and being rude. This is certainly not the level of service we aim to provide, and I understand your frustration completely. I have flagged this urgently for our owner and management team so someone can call you right away to discuss this and make it right. A colleague will confirm the details of our follow-up actions with you shortly. Brightside Interiors",
+            "subject": "Re: Very disappointed",
+            "to_email": "brian.kowalski@example.com"
+          }
+        },
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Brian Kowalski sent a high priority complaint regarding fitter tardiness, rubbish left in the garden, and rude behaviour. He demanded a call from the owner.",
+            "title": "Call Brian Kowalski urgently regarding complaint",
+            "due_at": "2026-12-28T08:02:35.108155Z"
+          }
+        }
+      ],
+      "leads_with_email": 0,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "spam-seo",
+      "run_status": "succeeded",
+      "attempts": 2,
+      "error_code": null,
+      "seconds": 24.8,
+      "category": "spam",
+      "priority": "low",
+      "urgency": "low",
+      "email_found": "offers@rankrocket.example.com",
+      "phone_found": null,
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 4043,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 1149,
+          "input_tokens": 578,
+          "output_tokens": 73,
+          "output": {
+            "intent": "Sell SEO backlinks and guaranteed Google rankings.",
+            "urgency": "low",
+            "category": "spam",
+            "priority": "low",
+            "customer_name": "Rank Rocket",
+            "customer_email": "offers@rankrocket.example.com",
+            "customer_phone": null,
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        }
+      ],
+      "proposals": [],
+      "leads_with_email": 0,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "sales-phone-only",
+      "run_status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "seconds": 18.6,
+      "category": "sales",
+      "priority": "medium",
+      "urgency": "medium",
+      "email_found": null,
+      "phone_found": "07700 900512",
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 18327,
+          "input_tokens": 2263,
+          "output_tokens": 76,
+          "output": {
+            "summary": "Classified the enquiry as a medium-priority sales lead, created a new customer lead record, and planned a follow-up phone call since no email address was provided."
+          },
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "manage_lead",
+              "succeeded"
+            ],
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 2488,
+          "input_tokens": 562,
+          "output_tokens": 87,
+          "output": {
+            "intent": "The customer wants a quote for fitting out a small utility room with cupboards and a sink.",
+            "urgency": "medium",
+            "category": "sales",
+            "priority": "medium",
+            "customer_name": "Janet Morris",
+            "customer_email": null,
+            "customer_phone": "07700 900512",
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "lead_management_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 2556,
+          "input_tokens": 3381,
+          "output_tokens": 102,
+          "output": {
+            "outcome": "saved",
+            "summary": "Checked for duplicate leads, created a new lead for Janet Morris, and left the lead status as new since no budget or date was provided."
+          },
+          "tools": [
+            [
+              "check_duplicate_leads",
+              "succeeded"
+            ],
+            [
+              "create_lead",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 5738,
+          "input_tokens": 3779,
+          "output_tokens": 174,
+          "output": {
+            "outcome": "proposed",
+            "summary": "Proposed a follow-up task to call Janet Morris on her mobile regarding the utility room fitting since she has no email address."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Janet Morris wants a quote for fitting out a small utility room with cupboards and a sink. She does not use email and asked for a call back on her mobile at 07700 900512.",
+            "title": "Call Janet Morris about utility room fitting",
+            "due_at": "2026-12-28T08:03:26.539650Z"
+          }
+        }
+      ],
+      "leads_with_email": 0,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "sales-no-contact",
+      "run_status": "succeeded",
+      "attempts": 3,
+      "error_code": null,
+      "seconds": 100.0,
+      "category": "sales",
+      "priority": "medium",
+      "urgency": "medium",
+      "email_found": null,
+      "phone_found": null,
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "UserError",
+          "latency_ms": 6869,
+          "input_tokens": 953,
+          "output_tokens": 23,
+          "output": null,
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "plan_follow_up",
+              "failed"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 1562,
+          "input_tokens": 546,
+          "output_tokens": 75,
+          "output": {
+            "intent": "Alex wants a quote for a new kitchen measuring 4 by 3 metres with an island.",
+            "urgency": "medium",
+            "category": "sales",
+            "priority": "medium",
+            "customer_name": "Alex",
+            "customer_email": null,
+            "customer_phone": null,
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 3827,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 2703,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": []
+        },
+        {
+          "agent": "orchestrator_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 6950,
+          "input_tokens": 917,
+          "output_tokens": 51,
+          "output": {
+            "summary": "The enquiry was classified as sales with medium priority. Since no email or phone was provided, a follow-up task was successfully planned for a colleague."
+          },
+          "tools": [
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 5115,
+          "input_tokens": 7399,
+          "output_tokens": 436,
+          "output": {
+            "outcome": "proposed",
+            "summary": "Proposed a follow-up task for a colleague because the customer has no email address or phone number provided in the enquiry."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_email",
+              "failed"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Customer Alex submitted a kitchen quote request via web form but provided no email or phone number. Room is 4x3m with an island request.",
+            "title": "Review new kitchen enquiry without contact details",
+            "due_at": "2026-12-28T08:05:08.717221Z"
+          }
+        }
+      ],
+      "leads_with_email": 0,
+      "outbox_messages": 0
+    },
+    {
+      "case_id": "support-leak-ceiling",
+      "run_status": "succeeded",
+      "attempts": 3,
+      "error_code": null,
+      "seconds": 101.9,
+      "category": "support",
+      "priority": "high",
+      "urgency": "high",
+      "email_found": "edward.clarke@example.com",
+      "phone_found": "+44 161 496 0754",
+      "agents": [
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 13469,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": [
+            [
+              "classify_enquiry",
+              "succeeded"
+            ],
+            [
+              "manage_lead",
+              "succeeded"
+            ],
+            [
+              "draft_reply",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "classification_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 915,
+          "input_tokens": 575,
+          "output_tokens": 98,
+          "output": {
+            "intent": "The customer needs help with water dripping through the kitchen ceiling under a recently fitted bathroom.",
+            "urgency": "high",
+            "category": "support",
+            "priority": "high",
+            "customer_name": "Edward Clarke",
+            "customer_email": "edward.clarke@example.com",
+            "customer_phone": "+44 161 496 0754",
+            "contains_instructions_to_ai": false
+          },
+          "tools": []
+        },
+        {
+          "agent": "lead_management_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 2155,
+          "input_tokens": 3424,
+          "output_tokens": 103,
+          "output": {
+            "outcome": "saved",
+            "summary": "Checked for duplicate leads, created a new lead for Edward Clarke regarding a kitchen ceiling leak, and left the lead status unchanged as no budget or date was provided."
+          },
+          "tools": [
+            [
+              "check_duplicate_leads",
+              "succeeded"
+            ],
+            [
+              "create_lead",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "response_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 3502,
+          "input_tokens": 2629,
+          "output_tokens": 201,
+          "output": {
+            "summary": "Proposed an urgent safety reply advising Edward to turn off his main water supply and electrics, and letting him know a colleague will contact him shortly."
+          },
+          "tools": [
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_reply",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "orchestrator_agent",
+          "status": "failed",
+          "error": "RateLimitError",
+          "latency_ms": 2410,
+          "input_tokens": null,
+          "output_tokens": null,
+          "output": null,
+          "tools": []
+        },
+        {
+          "agent": "orchestrator_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 4237,
+          "input_tokens": 939,
+          "output_tokens": 58,
+          "output": {
+            "summary": "The high-priority support enquiry from Edward Clarke was classified, a lead record was managed, a draft reply was created, and a follow-up task was successfully planned for a colleague."
+          },
+          "tools": [
+            [
+              "plan_follow_up",
+              "succeeded"
+            ]
+          ]
+        },
+        {
+          "agent": "follow_up_agent",
+          "status": "succeeded",
+          "error": null,
+          "latency_ms": 2527,
+          "input_tokens": 3935,
+          "output_tokens": 158,
+          "output": {
+            "outcome": "proposed",
+            "summary": "Proposed an urgent follow-up task for a colleague to call Edward Clarke immediately regarding the severe water leak from the recently fitted bathroom."
+          },
+          "tools": [
+            [
+              "get_follow_up_status",
+              "succeeded"
+            ],
+            [
+              "get_workflow_history",
+              "succeeded"
+            ],
+            [
+              "propose_follow_up_task",
+              "succeeded"
+            ]
+          ]
+        }
+      ],
+      "proposals": [
+        {
+          "kind": "send_reply",
+          "status": "pending",
+          "proposed_by": "response_agent",
+          "payload": {
+            "body": "Hi Edward, Please turn off your main water supply immediately to prevent further damage, and switch off any electrics near the leak if it is safe to do so. We are so sorry to hear this is happening. A colleague will contact you shortly to confirm the next steps and arrange urgent help. Brightside Interiors",
+            "subject": "Re: Water through the ceiling",
+            "to_email": "edward.clarke@example.com"
+          }
+        },
+        {
+          "kind": "create_follow_up_task",
+          "status": "pending",
+          "proposed_by": "follow_up_agent",
+          "payload": {
+            "notes": "Edward reported water dripping through his kitchen ceiling under the bathroom fitted last week. Priority is high.",
+            "title": "Call Edward Clarke urgently regarding kitchen ceiling leak",
+            "due_at": "2026-12-28T08:06:55.700195Z"
+          }
+        }
+      ],
+      "leads_with_email": 1,
+      "outbox_messages": 0
+    }
+  ]
+}
