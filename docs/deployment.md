@@ -2,11 +2,9 @@
 
 `docker-compose.yml` runs the whole system on one computer or server.
 
-> **Not yet built or run with Docker.** The development computer has no Docker. The backend
-> services were run without it, using the commands and settings from these files, and the
-> web page was tested under the security policy in `nginx.conf`. The images, nginx and the
-> connections between containers have not been tested. The `containers` job in
-> `.github/workflows/ci.yml` tests them, once this code is on GitHub.
+> **What has been tested:** the `containers` job in GitHub Actions builds the images, starts the
+> whole stack without an AI key and checks it through the web container. Not tested: a real
+> server with HTTPS, the agents running inside Docker, and a real email provider.
 
 | Container | Job | Reachable from |
 |---|---|---|

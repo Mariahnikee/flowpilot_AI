@@ -4,9 +4,10 @@ A workflow platform where AI agents process customer enquiries and propose actio
 and a person approves each action before anything leaves the system.
 
 **Status:** the backend, web app and agents are finished and tested, and the agents have been
-measured on Gemini with 26 made-up enquiries (see [AI evaluation](#ai-evaluation)). The Docker
-files and the GitHub Actions checks are written but have **not been run yet**, and no real
-email provider has been tried.
+measured on Gemini with 26 made-up enquiries (see [AI evaluation](#ai-evaluation)). GitHub
+Actions runs the tests, builds the Docker images and starts the whole stack on every push. It
+has **not been deployed to a server**, run with the agents on in Docker, or tried with a real
+email provider.
 
 | Read more | |
 |---|---|
