@@ -17,6 +17,25 @@ email provider.
 | [Deployment](docs/deployment.md) | Docker, servers and backups |
 | [AGENTS.md](AGENTS.md) | Rules for changing the code |
 
+## Screenshots
+
+The customers are made up. The drafts and agent steps are real output from
+`gemini-3.5-flash-lite`.
+
+**Approving a reply.** The reviewer sees the customer's message next to the agent's draft.
+
+![Approvals page with a drafted reply and the buttons to approve, edit or reject it](docs/screenshots/approval.png)
+
+**One workflow run.** Every agent and tool call is recorded. Here the AI service refused a call
+because of its rate limit, and the run still finished on the second attempt.
+
+![Workflow run page listing the steps of each agent with their result and time](docs/screenshots/workflow-run.png)
+
+**Overview.** The two failed workflows also hit the free tier's rate limit. Both enquiries
+succeeded when they were run again.
+
+![Overview page with proposals waiting for a decision and the workflow figures](docs/screenshots/overview.png)
+
 ## Run it locally
 
 You need Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/),
